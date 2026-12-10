@@ -361,7 +361,7 @@
     <!-- タイトル画面 -->
     <div id="titleOverlay" class="overlay">
       <div class="title-logo">STAR CHRONICLE</div>
-      <div class="title-sub">EVOLUTION DX · 16-BIT STG MEDLEY</div>
+      <div class="title-sub">EVOLUTION DX · 7-PHASE STG MEDLEY</div>
       <div id="hiScoreBar" class="hi-score-bar">HI-SCORE 0000000</div>
 
       <div class="diff-row">
@@ -379,7 +379,8 @@
         <button class="phase-btn" data-phase="3">P3<span>ボスコニアン</span></button>
         <button class="phase-btn" data-phase="4">P4<span>後方追撃</span></button>
         <button class="phase-btn" data-phase="5">P5<span>ギャラガ</span></button>
-        <button class="phase-btn" data-phase="6">P6<span>最終決戦</span></button>
+        <button class="phase-btn" data-phase="6">P6<span>ゼビウス</span></button>
+        <button class="phase-btn" data-phase="7" style="grid-column: span 3;">P7<span>最終決戦 · マザーコンピューター</span></button>
       </div>
 
       <div class="guide-box">
@@ -566,17 +567,24 @@
     },
     6: {
       tag: 'PHASE 5 -> 6',
+      sender: 'SURFACE RECON',
+      senderCol: '#d8e8ff',
+      title: 'XEVIOUS SURFACE',
+      text: '僚機との合体に成功！だが敵母星は厚い雲に覆われている。マザーの所在地を特定するため僚機と二手に分かれ地表へ降下！銀色の機械群と浮遊要塞を突破せよ！'
+    },
+    7: {
+      tag: 'PHASE 6 -> 7',
       sender: 'DUAL FIGHTER LINK',
       senderCol: '#ffe600',
       title: 'FINAL ASSAULT',
-      text: '僚機との合体に成功！戦力は2倍だ。これより敵惑星の大気圏へ突入する。機械洞窟の奥に潜む「暴走マザーコンピューター」を破壊せよ！'
+      text: '浮遊要塞を撃破し、地下入口を発見！探索を終えた僚機とも再合流した。これより地下洞窟へ突入し、暴走マザーコンピューターを破壊せよ！'
     },
-    7: {
+    8: {
       tag: 'ENDING',
       sender: 'EARTH ORBITAL CMD',
       senderCol: '#22ff66',
       title: 'NEW HORIZON',
-      text: 'マザーコンピューターは完全に沈黙した。地球と和平派の間に、新たな歴史の扉が開かれる。帰還せよ、英雄たちよ――。'
+      text: 'マザーコンピューターは完全に沈黙した。地表に刻まれた謎の数字の真相は闇の中だが、地球と和平派の間に新たな歴史が開かれる。帰還せよ、英雄たちよ――。'
     }
   };
 
@@ -658,7 +666,22 @@
           bas: [48,48,55,48,48,48,55,48, 45,45,52,45,43,43,50,43, 48,48,55,48,45,45,52,45, 43,43,50,43,48,48,55,48,
                 48,48,60,48,45,45,57,45, 41,41,53,41,43,43,55,43, 45,45,57,45,41,41,53,41, 43,43,55,43,48,48,55,48]
         },
-        // Phase 6: 現代ネオレトロ・シンセウェーブ（64ステップ壮大アレンジ）
+        // Phase 6: ゼビウス風 ミニマル・神秘的アーケードシンセ（銀色の地表探索）
+        xevious: {
+          era: 'fm16',
+          bpm: 152,
+          mel: [74,0,77,0,81,79,77,0, 74,0,72,0,74,0,0,0, 74,0,77,0,81,84,81,0, 79,0,77,0,76,0,72,0,
+                77,0,81,0,86,84,81,0, 79,0,77,0,74,0,0,0, 72,0,76,0,79,77,76,0, 74,0,72,0,74,0,0,0],
+          chords: [
+            [62,65,69], [60,64,67], [62,65,69], [57,60,64],
+            [65,69,72], [62,65,69], [60,64,67], [62,65,69]
+          ],
+          arp: [62,69,74,69,62,69,74,69, 60,67,72,67,62,69,74,69, 62,69,74,69,65,72,77,72, 64,71,76,71,60,67,72,67,
+                65,72,77,72,62,69,74,69, 60,67,72,67,62,69,74,69, 60,67,72,67,64,71,76,71, 62,69,74,69,62,69,74,81],
+          bas: [38,50,38,50,38,50,38,50, 36,48,36,48,38,50,38,50, 38,50,38,50,41,53,41,53, 40,52,40,52,36,48,36,48,
+                41,53,41,53,38,50,38,50, 36,48,36,48,38,50,38,50, 36,48,36,48,40,52,40,52, 38,50,38,50,38,50,45,38]
+        },
+        // Phase 7: 現代ネオレトロ・シンセウェーブ（64ステップ壮大アレンジ）
         final: {
           era: 'synthwave',
           bpm: 174,
@@ -1261,10 +1284,14 @@
     enemy_red: 'assets/enemy_red.png',
     enemy_green: 'assets/enemy_green.png',
     enemy_raider: 'assets/enemy_raider.png',
+    enemy_silver: 'assets/enemy_silver.png',
     boss_galaga: 'assets/boss_galaga.png',
     boss_fortress: 'assets/boss_fortress.png',
     boss_dreadnought: 'assets/boss_dreadnought.png',
-    boss_mother: 'assets/boss_mother.png'
+    boss_andor: 'assets/boss_andor.png',
+    boss_mother: 'assets/boss_mother.png',
+    bg_earth: 'assets/bg_earth.png',
+    bg_planet: 'assets/bg_planet.png'
   };
 
   Object.entries(ART_MANIFEST).forEach(([key, src]) => {
@@ -1347,7 +1374,7 @@
       whiteOut: 0,
       scrollX: 0,
       scrollY: 0,
-      dualFighter: startPhase === 6,
+      dualFighter: startPhase === 7,
 
       // コンボ＆グレイズ＆リザルト計測
       chain: 0,
@@ -1430,7 +1457,17 @@
       capturedAlly: true,
       wingmanRescue: null,
 
-      // Phase 6
+      // Phase 6 (Xevious Surface Recon)
+      bacuras: [],
+      groundTargets: [],
+      blasters: [],
+      andor: null,
+      andorSpawned: false,
+      geoglyphTriggered: false,
+      blasterCd: 0,
+      bacuraTimer: 2.2,
+
+      // Phase 7 (Final Assault)
       mother: null,
 
       stars: Array.from({ length: 95 }, () => ({
@@ -1457,7 +1494,7 @@
     endingOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
 
-    if (phaseNum === 7) sfx.startBgm('ending');
+    if (phaseNum === 8) sfx.startBgm('ending');
     else sfx.stopBgm();
   }
 
@@ -1469,7 +1506,7 @@
       game.storyDone = true;
       return;
     }
-    if (game.storyPhase === 7) {
+    if (game.storyPhase === 8) {
       if (game.score > saveData.hiScore) {
         saveData.hiScore = game.score;
         persistSave();
@@ -1480,7 +1517,7 @@
         <div style="margin-top:6px;">FINAL SCORE</div>
         <div style="color:#ffe600; font-size:15px; margin:4px 0;">${game.score}</div>
         <div style="color:#22ff66; font-size:8px;">GRAZE: ${game.grazeCount} · MAX CHAIN: ${game.maxChain}</div>
-        <div style="color:#00f0ff; font-size:8.5px; margin-top:4px;">ALL 6 PHASES CLEARED!</div>
+        <div style="color:#00f0ff; font-size:8.5px; margin-top:4px;">ALL 7 PHASES CLEARED!</div>
       `;
       endingOverlay.classList.remove('hidden');
       refreshTitleMeta();
@@ -1542,6 +1579,12 @@
     game.mines = [];
     game.asteroids = [];
     game.condRed = false;
+    game.bacuras = [];
+    game.groundTargets = [];
+    game.blasters = [];
+    game.andor = null;
+    game.andorSpawned = false;
+    game.geoglyphTriggered = false;
     game.mother = null;
     game.ufo = null;
     game.wingmanRescue = null;
@@ -1703,6 +1746,22 @@
       game.spawnTimer = 2.2;
       sfx.startBgm('galaga');
     } else if (num === 6) {
+      p.x = W / 2;
+      p.y = H - 86;
+      game.scrollY = 0;
+      game.spawnTimer = 0.8;
+      game.bacuraTimer = 2.0;
+      game.blasterCd = 0;
+      // 地表に初期ログラム砲台を配置
+      for (let i = 0; i < 6; i++) {
+        game.groundTargets.push({
+          x: 56 + (i % 3) * 124 + (Math.random() - 0.5) * 32,
+          y: HUD_H - 60 - i * 165,
+          hp: 2, hitFlash: 0, fireCd: 1.5 + Math.random(), dead: false
+        });
+      }
+      sfx.startBgm('xevious');
+    } else if (num === 7) {
       p.x = 76;
       p.y = HUD_H + (H - HUD_H) / 2;
       p.trail = Array.from({ length: 18 }, () => ({ x: p.x - 24, y: p.y }));
@@ -1754,6 +1813,10 @@
     if (game.rearBoss && !game.rearBoss.dead) {
       game.rearBoss.hp -= 16;
       game.rearBoss.hitFlash = 0.15;
+    }
+    if (game.andor && !game.andor.dead) {
+      game.andor.hp -= 16;
+      game.andor.hitFlash = 0.15;
     }
     if (game.mother && !game.mother.dead) {
       if (game.mother.barrierHp > 0) game.mother.barrierHp = Math.max(0, game.mother.barrierHp - 18);
@@ -1820,7 +1883,7 @@
     p.bank = Math.max(-1, Math.min(1, p.bank + dx * 0.08));
     if (game.phase === 1) {
       p.x = Math.max(20, Math.min(W - 20, p.x + dx));
-    } else if (game.phase === 6) {
+    } else if (game.phase === 7) {
       p.x = Math.max(22, Math.min(W - 50, p.x + dx));
       p.y = Math.max(HUD_H + 18, Math.min(H - 18, p.y + dy));
     } else {
@@ -1872,8 +1935,8 @@
       appState = 'playing';
       pauseOverlay.classList.add('hidden');
       btnBurst.classList.remove('hidden');
-      const isBoss = (game.phase === 4 && game.rearBoss) || (game.phase === 6 && game.mother);
-      const trackMap = { 1: 'invader', 2: 'zanac', 3: 'bosco', 4: 'pursuit', 5: 'galaga', 6: 'final' };
+      const isBoss = (game.phase === 4 && game.rearBoss) || (game.phase === 6 && game.andor) || (game.phase === 7 && game.mother);
+      const trackMap = { 1: 'invader', 2: 'zanac', 3: 'bosco', 4: 'pursuit', 5: 'galaga', 6: 'xevious', 7: 'final' };
       sfx.startBgm(isBoss ? 'boss' : trackMap[game.phase]);
     }
   }
@@ -2204,6 +2267,7 @@
     else if (game.phase === 4) updatePhase4(dt);
     else if (game.phase === 5) updatePhase5(dt);
     else if (game.phase === 6) updatePhase6(dt);
+    else if (game.phase === 7) updatePhase7(dt);
 
     game.bullets = game.bullets.filter(b => !b.dead);
     game.eBullets = game.eBullets.filter(b => !b.dead);
@@ -2211,6 +2275,9 @@
     game.boxes = game.boxes.filter(b => !b.dead);
     game.bunkers = game.bunkers.filter(b => !b.dead);
     game.mines = game.mines.filter(m => !m.dead);
+    game.bacuras = game.bacuras.filter(b => !b.dead);
+    game.groundTargets = game.groundTargets.filter(g => !g.dead);
+    game.blasters = game.blasters.filter(bl => !bl.dead);
   }
 
   // =========================================================================
@@ -3094,7 +3161,303 @@
   }
 
   // =========================================================================
-  // Phase 6: FINAL ASSAULT (地形這いミサイル・壁衝突・生体機械マザー＆遮蔽板)
+  // Phase 6: XEVIOUS SURFACE RECON (地表探索・回転壁バキュラ・地上絵114514・アンドアジェネシス)
+  // =========================================================================
+  function updatePhase6(dt) {
+    const p = game.player;
+    const scrollSpd = 68;
+    game.scrollY += scrollSpd * dt;
+
+    // 謎の地上絵「114514」通過時の通信演出
+    const geoScreenY = HUD_H - 420 + game.scrollY;
+    if (!game.geoglyphTriggered && geoScreenY > HUD_H + 140 && geoScreenY < H - 120) {
+      game.geoglyphTriggered = true;
+      game.bannerText = '地表に謎の数字「114514」…地球と繋がりが!?';
+      game.bannerColor = '#ffe600';
+      game.bannerTimer = 3.0;
+    }
+
+    // 対空ザッパー（フルオート連射）
+    p.fireCd -= dt;
+    if (p.fireCd <= 0) {
+      p.fireCd = 0.15;
+      sfx.seShot();
+      game.bullets.push({ x: p.x - 5, y: p.y - 12, vx: 0, vy: -540, dmg: 1.2, kind: 'N', dead: false });
+      game.bullets.push({ x: p.x + 5, y: p.y - 12, vx: 0, vy: -540, dmg: 1.2, kind: 'N', dead: false });
+    }
+
+    // 地上照準（ブラスターサイト）＆自動ブラスター爆撃
+    const sightX = p.x;
+    const sightY = Math.max(HUD_H + 26, p.y - 96);
+    let lockedGround = false;
+    for (const gt of game.groundTargets) {
+      if (!gt.dead && Math.hypot(gt.x - sightX, gt.y - sightY) < 26) { lockedGround = true; break; }
+    }
+    if (!lockedGround && game.andor && !game.andor.dead) {
+      const a = game.andor;
+      if (Math.hypot(a.x - sightX, a.y - sightY) < 42) lockedGround = true;
+      for (const t of a.turrets) {
+        if (t.alive && Math.hypot(a.x + t.ox - sightX, a.y + t.oy - sightY) < 28) lockedGround = true;
+      }
+    }
+    game.blasterCd -= dt;
+    if (lockedGround && game.blasterCd <= 0) {
+      game.blasterCd = 0.34;
+      sfx.seLaser();
+      game.blasters.push({
+        sx: p.x, sy: p.y - 8,
+        tx: sightX, ty: sightY,
+        t: 0, dur: 0.32, dead: false
+      });
+    }
+
+    // ブラスター爆弾の飛翔＆着弾爆発
+    for (const bl of game.blasters) {
+      bl.t += dt / bl.dur;
+      if (bl.t >= 1) {
+        bl.dead = true;
+        sfx.seExplode(false);
+        spawnRing(bl.tx, bl.ty, 4, 28, '#ffe600', 0.25, false);
+        spawnParticles(bl.tx, bl.ty, 10, '#ffe600', '#ff8800', false);
+        for (const gt of game.groundTargets) {
+          if (!gt.dead && Math.hypot(gt.x - bl.tx, gt.y - bl.ty) < 30) {
+            gt.hp -= 2.5; gt.hitFlash = 0.1;
+            if (gt.hp <= 0) {
+              gt.dead = true;
+              sfx.seExplode(true);
+              spawnExplosion(gt.x, gt.y, false, false);
+              addScore(600, gt.x, gt.y, '#ffe600', false, true);
+              p.burstEnergy = Math.min(100, p.burstEnergy + 6);
+            }
+          }
+        }
+        if (game.andor && !game.andor.dead) {
+          const a = game.andor;
+          for (const t of a.turrets) {
+            if (!t.alive) continue;
+            const tx = a.x + t.ox, ty = a.y + t.oy;
+            if (Math.hypot(tx - bl.tx, ty - bl.ty) < 30) {
+              t.hp -= 4.0; t.hitFlash = 0.1;
+              if (t.hp <= 0) {
+                t.alive = false;
+                sfx.seExplode(true);
+                spawnExplosion(tx, ty, true, false);
+                addScore(2000, tx, ty, '#ffe600', false, true);
+              }
+            }
+          }
+          if (Math.hypot(a.x - bl.tx, a.y - bl.ty) < 34) {
+            a.hp -= 4.5; a.hitFlash = 0.1;
+            if (a.hp <= 0) {
+              a.dead = true;
+              startBossDeathSequence(a.x, a.y, 9000, 70);
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    // 17秒後にアンドアジェネシス出現！
+    if (!game.andorSpawned && game.phaseTime >= 17) {
+      game.andorSpawned = true;
+      game.bannerText = 'WARNING!! ANDOR GENESIS!';
+      game.bannerColor = '#00f0ff';
+      game.bannerTimer = 2.4;
+      sfx.seWarning();
+      sfx.startBgm('boss');
+      game.andor = {
+        x: W / 2,
+        y: HUD_H - 90,
+        targetY: HUD_H + 116,
+        vx: 44,
+        hp: 85,
+        maxHp: 85,
+        hitFlash: 0,
+        fireTimer: 1.3,
+        turrets: [
+          { ox: -44, oy: -44, hp: 16, alive: true, hitFlash: 0 },
+          { ox: 44, oy: -44, hp: 16, alive: true, hitFlash: 0 },
+          { ox: -44, oy: 44, hp: 16, alive: true, hitFlash: 0 },
+          { ox: 44, oy: 44, hp: 16, alive: true, hitFlash: 0 }
+        ],
+        dead: false
+      };
+    }
+
+    // 銀色空中敵（トーロイド風）＆回転壁（バキュラ）のスポーン
+    if (!game.andorSpawned) {
+      game.spawnTimer -= dt;
+      if (game.spawnTimer <= 0) {
+        game.spawnTimer = 1.25 / game.cfg.fireRateMul;
+        const sx = 50 + Math.random() * (W - 100);
+        for (let i = 0; i < 3; i++) {
+          game.enemies.push({
+            type: 'silver',
+            baseX: sx,
+            x: sx + (i - 1) * 26,
+            y: HUD_H - 14 - i * 24,
+            vy: 155,
+            hp: 1.8, hitFlash: 0, score: 350, t: i * 0.4, rot: 0, dead: false
+          });
+        }
+      }
+      // 回転する銀色の無敵壁（バキュラ）
+      game.bacuraTimer -= dt;
+      if (game.bacuraTimer <= 0) {
+        game.bacuraTimer = 2.6;
+        game.bacuras.push({
+          x: 44 + Math.random() * (W - 88),
+          y: HUD_H - 16,
+          vy: 122,
+          phase: Math.random() * Math.PI * 2,
+          dead: false
+        });
+      }
+    } else if (game.andor && !game.andor.dead) {
+      const a = game.andor;
+      if (a.hitFlash > 0) a.hitFlash -= dt;
+      for (const t of a.turrets) if (t.hitFlash > 0) t.hitFlash -= dt;
+      if (a.y < a.targetY) {
+        a.y += 42 * dt;
+      } else {
+        a.x += a.vx * dt;
+        if (a.x < 88 || a.x > W - 88) a.vx *= -1;
+        a.fireTimer -= dt;
+        if (a.fireTimer <= 0) {
+          a.fireTimer = 1.25 / game.cfg.fireRateMul;
+          const aliveT = a.turrets.filter(t => t.alive);
+          for (const t of aliveT) {
+            const tx = a.x + t.ox, ty = a.y + t.oy;
+            const ang = Math.atan2(p.y - ty, p.x - tx);
+            fireEnemyBullet(tx, ty, Math.cos(ang) * 126, Math.sin(ang) * 126, false, '#ff2a6d');
+          }
+          // 中央コアから銀色弾の3-way
+          [-0.28, 0, 0.28].forEach(da => {
+            const ang = Math.PI / 2 + da;
+            fireEnemyBullet(a.x, a.y, Math.cos(ang) * 120, Math.sin(ang) * 120, false, '#00f0ff');
+          });
+        }
+      }
+      // 全4砲台破壊でも大ダメージボーナス
+      if (a.turrets.every(t => !t.alive) && a.hp > 18) a.hp = 18;
+    }
+
+    // 地上砲台（ログラム）更新
+    for (const gt of game.groundTargets) {
+      if (gt.dead) continue;
+      if (gt.hitFlash > 0) gt.hitFlash -= dt;
+      gt.y += scrollSpd * dt;
+      gt.fireCd -= dt;
+      if (gt.y > HUD_H + 16 && gt.y < H - 110 && gt.fireCd <= 0) {
+        gt.fireCd = 2.1 / game.cfg.fireRateMul;
+        const ang = Math.atan2(p.y - gt.y, p.x - gt.x);
+        fireEnemyBullet(gt.x, gt.y, Math.cos(ang) * 112, Math.sin(ang) * 112, false, '#ffe600');
+      }
+      if (gt.y > H + 30) gt.dead = true;
+    }
+
+    // バキュラ（無敵回転壁）更新
+    for (const bc of game.bacuras) {
+      bc.y += bc.vy * dt;
+      bc.phase += dt * 9.5;
+      if (Math.abs(bc.x - p.x) < 20 && Math.abs(bc.y - p.y) < 12) hitPlayer();
+      if (bc.y > H + 24) bc.dead = true;
+    }
+
+    // 銀色空中敵更新
+    for (const e of game.enemies) {
+      if (e.dead) continue;
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      e.t += dt;
+      e.rot += dt * 6;
+      e.x = e.baseX + Math.sin(e.t * 3.4) * 52;
+      e.y += e.vy * dt;
+      if (e.y > HUD_H + 20 && e.y < H - 100 && Math.random() < 0.35 * game.cfg.fireRateMul * dt) {
+        const ang = Math.atan2(p.y - e.y, p.x - e.x);
+        fireEnemyBullet(e.x, e.y, Math.cos(ang) * 130, Math.sin(ang) * 130, false, '#d8e8ff');
+      }
+      if (Math.abs(e.x - p.x) < 13 && Math.abs(e.y - p.y) < 13) { e.dead = true; hitPlayer(); }
+      if (e.y > H + 30) e.dead = true;
+    }
+
+    // 自機弾判定（バキュラは弾を弾く！）
+    for (const b of game.bullets) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.y < HUD_H - 16) { b.dead = true; continue; }
+
+      for (const bc of game.bacuras) {
+        if (!bc.dead && Math.abs(b.x - bc.x) < 19 && Math.abs(b.y - bc.y) < 10) {
+          b.dead = true;
+          sfx.seArmorClank();
+          spawnParticles(b.x, b.y, 3, '#ffffff', '#00f0ff', false);
+          break;
+        }
+      }
+      if (b.dead) continue;
+
+      for (const e of game.enemies) {
+        if (!e.dead && Math.abs(b.x - e.x) < 14 && Math.abs(b.y - e.y) < 14) {
+          b.dead = true; e.hp -= b.dmg; e.hitFlash = 0.08;
+          if (e.hp <= 0) {
+            e.dead = true;
+            sfx.seExplode(false);
+            spawnExplosion(e.x, e.y, false, false);
+            addScore(e.score, e.x, e.y, '#d8e8ff', false, true);
+            p.burstEnergy = Math.min(100, p.burstEnergy + 4);
+          } else sfx.seHit();
+          break;
+        }
+      }
+      if (b.dead) continue;
+
+      if (game.andor && !game.andor.dead) {
+        const a = game.andor;
+        let hit = false;
+        for (const t of a.turrets) {
+          if (!t.alive) continue;
+          const tx = a.x + t.ox, ty = a.y + t.oy;
+          if (Math.abs(b.x - tx) < 16 && Math.abs(b.y - ty) < 16) {
+            t.hp -= b.dmg * 0.7; t.hitFlash = 0.08; hit = true;
+            if (t.hp <= 0) {
+              t.alive = false;
+              sfx.seExplode(true);
+              spawnExplosion(tx, ty, true, false);
+              addScore(2000, tx, ty, '#ffe600', false, true);
+            } else sfx.seArmorClank();
+            break;
+          }
+        }
+        if (!hit && Math.abs(b.x - a.x) < 26 && Math.abs(b.y - a.y) < 26) {
+          a.hp -= b.dmg * 0.8; a.hitFlash = 0.08; hit = true;
+          sfx.seHit();
+          if (a.hp <= 0) {
+            a.dead = true;
+            startBossDeathSequence(a.x, a.y, 9000, 70);
+            return;
+          }
+        }
+        if (hit) b.dead = true;
+      }
+    }
+
+    for (const eb of game.eBullets) {
+      if (eb.dead) continue;
+      eb.x += eb.vx * dt;
+      eb.y += eb.vy * dt;
+      checkGraze(eb, p.x, p.y, false);
+      if (Math.abs(eb.x - p.x) < 6 && Math.abs(eb.y - p.y) < 6) {
+        eb.dead = true;
+        hitPlayer();
+      } else if (eb.y < HUD_H - 12 || eb.y > H + 12 || eb.x < -12 || eb.x > W + 12) {
+        eb.dead = true;
+      }
+    }
+  }
+
+  // =========================================================================
+  // Phase 7: FINAL ASSAULT (地形這いミサイル・壁衝突・生体機械マザー＆遮蔽板)
   // =========================================================================
   function getCaveBounds(worldX) {
     if (game.mother) return { top: HUD_H + 18, bottom: H - 18 };
@@ -3103,7 +3466,7 @@
     return { top, bottom };
   }
 
-  function updatePhase6(dt) {
+  function updatePhase7(dt) {
     const p = game.player;
     game.scrollX += 118 * dt;
     for (const s of game.stars) s.x = (s.x - 125 * s.z * dt + W) % W;
@@ -3355,70 +3718,142 @@
     };
   }
 
-  // リッチな背景描画（フェーズ別世界観）
+  // リッチな背景描画（フェーズ別世界観＋P1地球・P5敵母星・P6ゼビウス地表＆地上絵114514）
   function drawPhaseBackground() {
     const ph = game.phase;
+
+    // Phase 6: ゼビウス風トップダウン地表（森・川・砂漠・謎の地上絵「114514」）
+    if (ph === 6) {
+      ctx.fillStyle = '#2d5a34';
+      ctx.fillRect(0, HUD_H, W, H - HUD_H);
+
+      const sy = game.scrollY;
+      // 砂漠地帯（地上絵エリア）
+      const desertY = HUD_H - 560 + sy;
+      if (desertY < H + 80 && desertY + 340 > HUD_H - 80) {
+        const dg = ctx.createLinearGradient(0, desertY, 0, desertY + 340);
+        dg.addColorStop(0, '#5a6e38');
+        dg.addColorStop(0.18, '#b89a5c');
+        dg.addColorStop(0.82, '#c8a866');
+        dg.addColorStop(1, '#5a6e38');
+        ctx.fillStyle = dg;
+        ctx.fillRect(0, desertY, W, 340);
+
+        // ナスカの地上絵風：謎の数字「114514」＋幾何学ライン
+        const gy = desertY + 150;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(248, 240, 210, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(32, gy - 54, W - 64, 108);
+        ctx.beginPath();
+        ctx.moveTo(32, gy - 54); ctx.lineTo(180, gy - 82); ctx.lineTo(W - 32, gy - 54);
+        ctx.moveTo(32, gy + 54); ctx.lineTo(180, gy + 82); ctx.lineTo(W - 32, gy + 54);
+        ctx.stroke();
+
+        ctx.font = 'bold 34px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = 'rgba(255, 248, 220, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeText('114514', W / 2, gy);
+        ctx.fillStyle = 'rgba(245, 236, 198, 0.35)';
+        ctx.fillText('114514', W / 2, gy);
+        ctx.restore();
+      }
+
+      // 蛇行する川
+      ctx.save();
+      ctx.strokeStyle = '#1f648e';
+      ctx.lineWidth = 34;
+      ctx.beginPath();
+      for (let y = HUD_H - 20; y <= H + 20; y += 24) {
+        const wy = y - sy;
+        const rx = W * 0.5 + Math.sin(wy * 0.0065) * 95 + Math.cos(wy * 0.003) * 35;
+        if (y === HUD_H - 20) ctx.moveTo(rx, y); else ctx.lineTo(rx, y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#3890bf';
+      ctx.lineWidth = 14;
+      ctx.stroke();
+      ctx.restore();
+
+      // 森のパッチ（スクロール）
+      const tile = 96;
+      const startRow = Math.floor(-sy / tile) - 1;
+      for (let r = startRow; r < startRow + 9; r++) {
+        const py = r * tile + sy + HUD_H;
+        const fx = ((Math.abs(r * 73) % 5) * 68) + 28;
+        ctx.fillStyle = '#1e4226';
+        ctx.beginPath(); ctx.arc(fx, py, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#25502d';
+        ctx.beginPath(); ctx.arc(fx + 16, py + 10, 18, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
+
     const grd = ctx.createLinearGradient(0, HUD_H, 0, H);
-    if (ph === 1) { grd.addColorStop(0, '#020512'); grd.addColorStop(0.75, '#071430'); grd.addColorStop(1, '#0e3268'); }
-    else if (ph === 2) { grd.addColorStop(0, '#040b26'); grd.addColorStop(0.5, '#091440'); grd.addColorStop(1, '#03081c'); }
+    if (ph === 1) { grd.addColorStop(0, '#020512'); grd.addColorStop(0.75, '#06122c'); grd.addColorStop(1, '#0b2550'); }
+    else if (ph === 2) { grd.addColorStop(0, '#040a20'); grd.addColorStop(0.5, '#081236'); grd.addColorStop(1, '#03081a'); }
     else if (ph === 3) { grd.addColorStop(0, '#050618'); grd.addColorStop(1, '#100a28'); }
-    else if (ph === 4) { grd.addColorStop(0, '#1e0520'); grd.addColorStop(0.5, '#2e0824'); grd.addColorStop(1, '#120314'); }
-    else if (ph === 5) { grd.addColorStop(0, '#040614'); grd.addColorStop(1, '#160928'); }
+    else if (ph === 4) { grd.addColorStop(0, '#18051c'); grd.addColorStop(0.5, '#240820'); grd.addColorStop(1, '#100312'); }
+    else if (ph === 5) { grd.addColorStop(0, '#040614'); grd.addColorStop(1, '#140824'); }
     else { grd.addColorStop(0, '#0d0618'); grd.addColorStop(0.5, '#180c2c'); grd.addColorStop(1, '#0b0514'); }
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, W, H);
 
-    // Phase 1: 画面下部の青い地球の弧＆大気圏グロー
+    // Phase 1: ナノバナナ生成の美しい青い地球（画面下部に壮大に配置）
     if (ph === 1) {
       ctx.save();
-      const eg = ctx.createRadialGradient(W / 2, H + 210, 220, W / 2, H + 210, 290);
-      eg.addColorStop(0, '#1868cc');
-      eg.addColorStop(0.7, '#00c8ff');
-      eg.addColorStop(1, 'rgba(0, 200, 255, 0)');
-      ctx.fillStyle = eg;
-      ctx.beginPath();
-      ctx.arc(W / 2, H + 210, 290, Math.PI, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = 0.92;
+      if (!drawArt('bg_earth', W / 2 - 210, H - 155, 420, 420)) {
+        const eg = ctx.createRadialGradient(W / 2, H + 210, 220, W / 2, H + 210, 290);
+        eg.addColorStop(0, '#1868cc'); eg.addColorStop(0.7, '#00c8ff'); eg.addColorStop(1, 'rgba(0, 200, 255, 0)');
+        ctx.fillStyle = eg;
+        ctx.beginPath(); ctx.arc(W / 2, H + 210, 290, Math.PI, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     }
 
-    // Phase 5: 巨大な敵母星
+    // Phase 5: ナノバナナ生成の敵母星（ギャラガ背景に荘厳に浮かぶ）
     if (ph === 5) {
       ctx.save();
-      const py = HUD_H + 170 + Math.sin(game.time * 0.25) * 12;
-      const pg = ctx.createRadialGradient(W / 2 - 28, py - 24, 15, W / 2, py, 108);
-      pg.addColorStop(0, '#8833cc');
-      pg.addColorStop(0.6, '#38105c');
-      pg.addColorStop(0.92, '#160428');
-      pg.addColorStop(1, 'rgba(200, 75, 255, 0)');
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.arc(W / 2, py, 108, 0, Math.PI * 2);
-      ctx.fill();
-      // クレーター
-      ctx.fillStyle = 'rgba(15, 4, 28, 0.45)';
-      ctx.beginPath(); ctx.arc(W / 2 - 24, py + 12, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(W / 2 + 28, py - 18, 12, 0, Math.PI * 2); ctx.fill();
+      const py = HUD_H + 175 + Math.sin(game.time * 0.25) * 10;
+      ctx.globalAlpha = 0.88;
+      if (!drawArt('bg_planet', W / 2 - 125, py - 125, 250, 250)) {
+        const pg = ctx.createRadialGradient(W / 2 - 28, py - 24, 15, W / 2, py, 108);
+        pg.addColorStop(0, '#8833cc'); pg.addColorStop(0.6, '#38105c'); pg.addColorStop(1, 'rgba(200, 75, 255, 0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.arc(W / 2, py, 108, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     }
 
-    // 星屑＆ワープスピードライン
+    // 星屑＆ワープスピードライン（チカチカ感を抑えた目に優しい光量）
     const isWarp = ph === 2 || ph === 4;
+    ctx.save();
+    if (isWarp) ctx.globalAlpha = 0.48;
     for (const s of game.stars) {
       ctx.fillStyle = s.c;
-      const len = isWarp ? Math.floor(s.z * 11 + 6) : (s.z > 1.8 ? 2 : 1);
+      const len = isWarp ? Math.floor(s.z * 6 + 4) : (s.z > 1.8 ? 2 : 1);
       ctx.fillRect(Math.floor(s.x), Math.floor(s.y), s.z > 2 ? 2 : 1, len);
     }
+    ctx.restore();
 
     if (isWarp) {
-      ctx.fillStyle = ph === 4 ? '#2b0d2e' : '#101a3d';
+      // チカチカしない滑らかなネオンワープウォール
+      const wallCol = ph === 4 ? '#240b28' : '#0e1736';
+      const railCol = ph === 4 ? 'rgba(255, 42, 109, 0.45)' : 'rgba(0, 240, 255, 0.45)';
+      ctx.fillStyle = wallCol;
       ctx.fillRect(0, HUD_H, 16, H - HUD_H);
       ctx.fillRect(W - 16, HUD_H, 16, H - HUD_H);
-      const offY = Math.floor(game.scrollY) % 44;
-      for (let y = HUD_H - 44 + offY; y < H; y += 44) {
-        ctx.fillStyle = ph === 4 ? '#ff2a6d' : '#00f0ff';
-        ctx.fillRect(14, y, 3, 22);
-        ctx.fillRect(W - 17, y, 3, 22);
+      ctx.fillStyle = railCol;
+      ctx.fillRect(14, HUD_H, 2, H - HUD_H);
+      ctx.fillRect(W - 16, HUD_H, 2, H - HUD_H);
+      const offY = Math.floor(game.scrollY * 0.45) % 80;
+      ctx.fillStyle = ph === 4 ? 'rgba(255, 100, 150, 0.25)' : 'rgba(0, 240, 255, 0.25)';
+      for (let y = HUD_H - 80 + offY; y < H; y += 80) {
+        ctx.fillRect(4, y, 8, 28);
+        ctx.fillRect(W - 12, y, 8, 28);
       }
     }
   }
@@ -3668,6 +4103,11 @@
       ctx.fillRect(-20, -24, 40, 56);
       if (!drawArt('wingman', -24, -6 + bob * 0.5, 48, 46)) drawSpr(SPR.wingman, -18, -14 + bob * 0.5, 36, 32);
     } else if (sp === 6) {
+      drawArt('boss_andor', -52, -96, 104, 104);
+      drawArt('enemy_silver', -112, -32 + bob * 0.6, 36, 36);
+      drawArt('enemy_silver', 76, -32 - bob * 0.6, 36, 36);
+      if (!drawArt('fighter', -24, 24 + bob * 0.5, 48, 46)) drawSpr(SPR.fighter, -20, 24, 40, 36);
+    } else if (sp === 7) {
       drawArt('boss_mother', 4, -68, 128, 126);
       ctx.save();
       ctx.translate(-56, bob);
@@ -3782,7 +4222,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillText(`SC ${String(game.score).padStart(7, '0')}`, 8, 7);
     ctx.fillStyle = '#ffe600';
-    ctx.fillText(`P${game.phase}/6`, 132, 7);
+    ctx.fillText(`P${game.phase}/7`, 132, 7);
 
     // コンボ倍率表示
     if (game.chain >= 2) {
@@ -3837,7 +4277,24 @@
       }
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(Math.floor(rx + (p.wx / WORLD_SIZE) * rw - 1), Math.floor(ry + (p.wy / WORLD_SIZE) * rh - 1), 3, 3);
-    } else if (game.phase === 6 && game.mother && !game.mother.dead) {
+    } else if (game.phase === 6) {
+      const bx = W - 128, by = 22, bw = 118, bh = 10;
+      ctx.fillStyle = '#141d3d';
+      ctx.fillRect(bx, by, bw, bh);
+      if (game.andor && !game.andor.dead) {
+        ctx.strokeStyle = '#d8e8ff';
+        ctx.strokeRect(bx, by, bw, bh);
+        const r = Math.max(0, game.andor.hp / game.andor.maxHp);
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * r), bh - 2);
+      } else {
+        ctx.strokeStyle = '#22ff66';
+        ctx.strokeRect(bx, by, bw, bh);
+        const prog = Math.min(1, game.phaseTime / 17);
+        ctx.fillStyle = '#ffe600';
+        ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * prog), bh - 2);
+      }
+    } else if (game.phase === 7 && game.mother && !game.mother.dead) {
       const bx = W - 128, by = 22, bw = 118, bh = 10;
       ctx.fillStyle = '#141d3d';
       ctx.fillRect(bx, by, bw, bh);
@@ -3971,6 +4428,119 @@
         ctx.restore();
       }
     } else if (game.phase === 6) {
+      // Phase 6: ゼビウス風 地表探索＆アンドアジェネシス描画
+      // 地上砲台（ログラム風）
+      for (const gt of game.groundTargets) {
+        ctx.save();
+        ctx.translate(Math.floor(gt.x), Math.floor(gt.y));
+        ctx.fillStyle = gt.hitFlash > 0 ? '#ffffff' : '#6c7c98';
+        ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d8e8ff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#ff2a6d';
+        ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // アンドアジェネシス風 銀色浮遊要塞
+      if (game.andor && !game.andor.dead) {
+        const a = game.andor;
+        ctx.save();
+        ctx.translate(Math.floor(a.x), Math.floor(a.y));
+        // 地表に落ちる巨大な影（浮遊感！）
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath(); ctx.arc(14, 18, 70, 0, Math.PI * 2); ctx.fill();
+        if (!drawArt('boss_andor', -76, -76, 152, 152, a.hitFlash > 0)) {
+          ctx.fillStyle = a.hitFlash > 0 ? '#ffffff' : '#b8c4d8';
+          ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill();
+        }
+        for (const t of a.turrets) {
+          if (t.alive) {
+            if (t.hitFlash > 0) {
+              ctx.fillStyle = 'rgba(255,255,255,0.85)';
+              ctx.beginPath(); ctx.arc(t.ox, t.oy, 13, 0, Math.PI * 2); ctx.fill();
+            }
+          } else {
+            ctx.fillStyle = 'rgba(10, 12, 20, 0.88)';
+            ctx.beginPath(); ctx.arc(t.ox, t.oy, 12, 0, Math.PI * 2); ctx.fill();
+            if (Math.random() < 0.14) spawnParticles(a.x + t.ox, a.y + t.oy, 1, '#ff8800', '#ffe600', false);
+          }
+        }
+        ctx.restore();
+      }
+
+      // ブラスター爆弾（地表に向かって小さく落下）
+      for (const bl of game.blasters) {
+        const bx = bl.sx + (bl.tx - bl.sx) * bl.t;
+        const by = bl.sy + (bl.ty - bl.sy) * bl.t;
+        const r = Math.max(2, 6 * (1 - bl.t * 0.55));
+        ctx.fillStyle = '#ffe600';
+        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(bx, by, r * 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 地上照準（ブラスターサイト）
+      const sightX = p.x;
+      const sightY = Math.max(HUD_H + 26, p.y - 96);
+      let isLock = false;
+      for (const gt of game.groundTargets) if (!gt.dead && Math.hypot(gt.x - sightX, gt.y - sightY) < 26) isLock = true;
+      if (game.andor && !game.andor.dead && Math.hypot(game.andor.x - sightX, game.andor.y - sightY) < 76) isLock = true;
+      ctx.save();
+      ctx.strokeStyle = isLock ? '#ff2a6d' : '#22ff66';
+      ctx.lineWidth = isLock ? 2.2 : 1.5;
+      ctx.strokeRect(sightX - 11, sightY - 11, 22, 22);
+      ctx.beginPath();
+      ctx.moveTo(sightX - 16, sightY); ctx.lineTo(sightX - 7, sightY);
+      ctx.moveTo(sightX + 7, sightY); ctx.lineTo(sightX + 16, sightY);
+      ctx.moveTo(sightX, sightY - 16); ctx.lineTo(sightX, sightY - 7);
+      ctx.moveTo(sightX, sightY + 7); ctx.lineTo(sightX, sightY + 16);
+      ctx.stroke();
+      ctx.restore();
+
+      // バキュラ（クルクル縦回転する無敵の銀色板！）
+      for (const bc of game.bacuras) {
+        const scaleY = Math.cos(bc.phase);
+        const h = Math.max(2.5, Math.abs(scaleY) * 14);
+        const shine = Math.floor(175 + Math.abs(scaleY) * 80);
+        ctx.save();
+        ctx.translate(Math.floor(bc.x), Math.floor(bc.y));
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(-16, 10, 32, h * 0.6); // 影
+        const mg = ctx.createLinearGradient(-18, -h/2, 18, h/2);
+        mg.addColorStop(0, `rgb(${shine-60},${shine-50},${shine-35})`);
+        mg.addColorStop(0.5, `rgb(${shine},${shine},${Math.min(255, shine+10)})`);
+        mg.addColorStop(1, `rgb(${shine-70},${shine-60},${shine-45})`);
+        ctx.fillStyle = mg;
+        ctx.fillRect(-18, -h / 2, 36, h);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-18, -h / 2, 36, h);
+        ctx.restore();
+      }
+
+      // 銀色回転円盤敵（enemy_silver.png）
+      for (const e of game.enemies) {
+        ctx.save();
+        ctx.translate(Math.floor(e.x), Math.floor(e.y));
+        ctx.rotate(e.rot || 0);
+        if (!drawArt('enemy_silver', -14, -14, 28, 28, e.hitFlash > 0)) {
+          ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#d8e8ff';
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 自機（地表に落ちる影＋本体）
+      if (p.invTimer <= 0 || Math.floor(game.time * 16) % 2 === 0) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(p.x + 8, p.y + 12, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.translate(Math.floor(p.x), Math.floor(p.y));
+        ctx.scale(1 - Math.abs(p.bank) * 0.14, 1);
+        if (!drawArt('fighter', -15, -15, 30, 30)) drawSpr(SPR.fighter, -11, -10, 22, 20);
+        ctx.restore();
+      }
+    } else if (game.phase === 7) {
       // 機械洞窟の壁（パネル模様＋ハイライト縁）
       for (let x = 0; x < W; x += 8) {
         const b = getCaveBounds(game.scrollX + x);
@@ -4173,16 +4743,22 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    if (game.bannerTimer > 0 && Math.floor(game.time * 8) % 2 === 0) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-      ctx.fillRect(0, H / 2 - 24, W, 44);
+    if (game.bannerTimer > 0) {
+      const alpha = Math.min(1, game.bannerTimer * 2.5) * (0.82 + Math.sin(game.time * 6) * 0.18);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+      ctx.fillRect(8, H / 2 - 24, W - 16, 44);
       ctx.strokeStyle = game.bannerColor;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(0, H / 2 - 24, W, 44);
-      ctx.font = '10px "Press Start 2P", monospace';
+      ctx.strokeRect(8, H / 2 - 24, W - 16, 44);
+      const isJp = /[^\x00-\x7F]/.test(game.bannerText);
+      ctx.font = isJp ? '13px "DotGothic16", monospace' : '10px "Press Start 2P", monospace';
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = game.bannerColor;
-      ctx.fillText(game.bannerText, W / 2, H / 2 - 7);
+      ctx.fillText(game.bannerText, W / 2, H / 2 - 2);
+      ctx.restore();
       ctx.textAlign = 'left';
     }
 
