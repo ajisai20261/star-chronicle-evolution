@@ -114,7 +114,7 @@
     height: 100%;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
-    cursor: crosshair;
+    cursor: default;
   }
 
   .crt-layer {
@@ -1368,6 +1368,8 @@
     boss_dreadnought: 'assets/boss_dreadnought.png',
     boss_andor: 'assets/boss_andor.png',
     boss_mother: 'assets/boss_mother.png',
+    boss_darius: 'assets/boss_darius.png',
+    turret_cave: 'assets/turret_cave.png',
     bg_earth: 'assets/bg_earth.png',
     bg_planet: 'assets/bg_planet.png'
   };
@@ -4170,7 +4172,7 @@
   function drawCaveTurret(e) {
     ctx.save();
     ctx.translate(Math.floor(e.x), Math.floor(e.y));
-    if (drawArt('turret_cave', -16, -16, 32, 28, e.hitFlash > 0)) { ctx.restore(); return; }
+    if (drawArt('turret_cave', -18, -17, 36, 26, e.hitFlash > 0)) { ctx.restore(); return; }
     // 台座装甲
     ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#3a4668';
     ctx.beginPath();
@@ -4221,7 +4223,23 @@
       ctx.restore();
     }
 
-    if (drawArt('boss_darius', -126, -86, 252, 172, d.hitFlash > 0)) { ctx.restore(); return; }
+    if (drawArt('boss_darius', -144, -76, 296, 152, d.hitFlash > 0)) {
+      // アート描画時も部位の被弾フラッシュ＆破壊後火花を重ねる
+      for (const pt of d.parts) {
+        if (pt.alive) {
+          if (pt.hitFlash > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath(); ctx.arc(pt.ox, pt.oy, 14, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = 'rgba(8, 10, 18, 0.85)';
+          ctx.beginPath(); ctx.arc(pt.ox, pt.oy, 14, 0, Math.PI * 2); ctx.fill();
+          if (Math.random() < 0.18) spawnParticles(d.x + pt.ox, d.y + pt.oy, 1, '#ff8800', '#ffe600', false);
+        }
+      }
+      ctx.restore();
+      return;
+    }
 
     const wag = Math.sin(game.time * 5.5) * 9;
     const dorsal = d.parts[0];
@@ -5127,20 +5145,23 @@
       }
     } else {
       // Phase 2, 4, 5
-      for (const box of game.boxes) drawSpr(SPR.box, box.x - 9, box.y - 9, 18, 18, box.hitFlash > 0);
-      for (const it of game.items) {
-        const col = it.type === '+' ? '#22ff66' : EQUIP_INFO[it.type].col;
-        ctx.fillStyle = '#080c1c';
-        ctx.fillRect(it.x - 10, it.y - 10, 20, 20);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(it.x - 10, it.y - 10, 20, 20);
-        ctx.fillStyle = col;
-        ctx.font = '9px "Press Start 2P", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(it.type, it.x, it.y + 1);
-        ctx.textAlign = 'left';
+      if (game.phase === 2 || game.phase === 4) {
+        for (const box of game.boxes) drawSpr(SPR.box, box.x - 9, box.y - 9, 18, 18, box.hitFlash > 0);
+        for (const it of game.items) {
+          const col = it.type === '+' ? '#22ff66' : EQUIP_INFO[it.type].col;
+          ctx.fillStyle = '#080c1c';
+          ctx.fillRect(it.x - 10, it.y - 10, 20, 20);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(it.x - 10, it.y - 10, 20, 20);
+          ctx.fillStyle = col;
+          ctx.font = '9px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(it.type, it.x, it.y + 1);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+        }
       }
 
       for (const rw of game.rearWarnings) {
