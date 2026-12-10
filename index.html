@@ -50,6 +50,10 @@
     max-height: 100dvh;
     padding: 6px;
     gap: 6px;
+    transition: max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cabinet.darius-mode {
+    max-width: 960px;
   }
 
   .top-bar {
@@ -94,6 +98,14 @@
     border-radius: 12px;
     box-shadow: 0 0 32px rgba(0, 240, 255, 0.28), 0 10px 30px rgba(0, 0, 0, 0.85);
     overflow: hidden;
+    transition: aspect-ratio 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s, box-shadow 0.4s;
+  }
+  .screen-wrap.darius-mode {
+    aspect-ratio: 720 / 340;
+    width: 100%;
+    flex: 0 1 auto;
+    border-color: #ff2a6d;
+    box-shadow: 0 0 38px rgba(255, 42, 109, 0.55), 0 10px 32px rgba(0, 0, 0, 0.9);
   }
 
   canvas#gameCanvas {
@@ -388,6 +400,7 @@
         <button class="phase-btn" data-phase="5">P5<span>ギャラガ</span></button>
         <button class="phase-btn" data-phase="6">P6<span>ゼビウス</span></button>
         <button class="phase-btn" data-phase="7" style="grid-column: span 3;">P7<span>最終決戦 · マザーコンピューター</span></button>
+        <button id="btnSecretP8" class="phase-btn hidden" data-phase="8" style="grid-column: span 3; border-color:#ff2a6d; background:linear-gradient(180deg,#591230,#260714);">P8 [SECRET]<span>最終魚型母艦 · KING FOSSIL</span></button>
       </div>
 
       <div class="guide-box">
@@ -432,8 +445,8 @@
   // =========================================================================
   // 1. 基本定数・難易度設定・セーブデータ
   // =========================================================================
-  const W = 360;
-  const H = 640;
+  let W = 360;
+  let H = 640;
   const HUD_H = 56;
   const WORLD_SIZE = 1560;
   const SAVE_KEY = 'star_chronicle_dx_save_v1';
@@ -469,13 +482,14 @@
   };
 
   let currentDiff = 'arcade';
-  let saveData = { hiScore: 0, ranks: {} };
+  let saveData = { hiScore: 0, ranks: {}, secretUnlocked: false };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       saveData.hiScore = Number(parsed.hiScore) || 0;
       saveData.ranks = parsed.ranks || {};
+      saveData.secretUnlocked = !!parsed.secretUnlocked;
     }
   } catch (_) {}
 
@@ -488,6 +502,27 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.imageSmoothingEnabled = false;
+
+  const cabinetEl = document.querySelector('.cabinet');
+  const screenWrapEl = document.querySelector('.screen-wrap');
+  const btnSecretP8 = document.getElementById('btnSecretP8');
+
+  function setWideMode(isWide) {
+    const targetW = isWide ? 720 : 360;
+    const targetH = isWide ? 340 : 640;
+    if (W !== targetW || H !== targetH) {
+      W = targetW;
+      H = targetH;
+      canvas.width = W;
+      canvas.height = H;
+      ctx.imageSmoothingEnabled = false;
+      cabinetEl.classList.toggle('darius-mode', isWide);
+      screenWrapEl.classList.toggle('darius-mode', isWide);
+      if (game && game.stars) {
+        for (const s of game.stars) { s.x = Math.random() * W; s.y = Math.random() * H; }
+      }
+    }
+  }
 
   const titleOverlay = document.getElementById('titleOverlay');
   const gameoverOverlay = document.getElementById('gameoverOverlay');
@@ -514,6 +549,7 @@
 
   function refreshTitleMeta() {
     hiScoreBar.textContent = `HI-SCORE ${String(saveData.hiScore).padStart(7, '0')}`;
+    if (btnSecretP8) btnSecretP8.classList.toggle('hidden', !saveData.secretUnlocked);
     document.querySelectorAll('.phase-btn').forEach(btn => {
       const ph = btn.dataset.phase;
       const old = btn.querySelector('.rank-tag');
@@ -528,6 +564,19 @@
     });
   }
   refreshTitleMeta();
+
+  // 隠しコマンド：タイトルロゴを5回クリックでも隠しP8解放
+  let logoClicks = 0;
+  document.querySelector('#titleOverlay .title-logo').addEventListener('click', () => {
+    logoClicks++;
+    if (logoClicks >= 5 && !saveData.secretUnlocked) {
+      saveData.secretUnlocked = true;
+      persistSave();
+      sfx.init();
+      sfx.seWarning();
+      refreshTitleMeta();
+    }
+  });
 
   document.querySelectorAll('.diff-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -587,11 +636,18 @@
       text: '浮遊要塞を撃破し、地下入口を発見！探索を終えた僚機とも再合流した。これより地下洞窟へ突入し、暴走マザーコンピューターを破壊せよ！'
     },
     8: {
+      tag: 'SECRET PHASE 8 · WARNING!!',
+      sender: 'HARDLINER FLAGSHIP',
+      senderCol: '#ff2a6d',
+      title: 'KING FOSSIL',
+      text: '『地球人に負けるなど認めんぞ！！』――沈黙したマザーの奥から、敵主戦派の最終魚型母艦が宇宙空間へ浮上！ワイドスクリーンへ拡張、真の最終決戦だ！！'
+    },
+    9: {
       tag: 'ENDING',
       sender: 'EARTH ORBITAL CMD',
       senderCol: '#22ff66',
       title: 'NEW HORIZON',
-      text: 'マザーコンピューターは完全に沈黙した。地表に刻まれた謎の数字の真相は闇の中だが、地球と和平派の間に新たな歴史が開かれる。帰還せよ、英雄たちよ――。'
+      text: 'すべての脅威は完全に沈黙した。地表に刻まれた謎の数字の真相は闇の中だが、地球と和平派の間に新たな歴史が開かれる。帰還せよ、英雄たちよ――。'
     }
   };
 
@@ -717,6 +773,21 @@
                 52,59,64,67,51,58,63,66, 52,59,64,67,55,62,67,70, 57,64,69,72,56,63,68,71, 59,66,71,75,59,66,71,78],
           bas: [28,40,28,40,31,43,34,46, 28,40,28,40,35,47,34,46, 33,45,33,45,36,48,39,51, 35,47,35,47,35,47,38,50,
                 28,40,28,40,27,39,27,39, 28,40,28,40,31,43,34,46, 33,45,33,45,32,44,32,44, 35,47,35,47,35,47,38,50]
+        },
+        // 隠しPhase 8 ダライアス風: 荘厳＆激しいZUNTATA風プログレッシブ・シンセロック
+        darius: {
+          era: 'boss_metal',
+          bpm: 184,
+          mel: [69,0,72,74,76,0,74,72, 71,0,74,76,79,0,76,74, 81,0,79,76,74,0,72,71, 69,71,72,74,76,0,81,0,
+                84,0,83,81,79,0,76,79, 81,0,79,76,74,0,76,79, 83,0,81,79,76,0,74,72, 76,0,81,0,88,0,0,0],
+          chords: [
+            [57,60,64], [55,59,62], [53,57,60], [52,56,59],
+            [57,60,64], [53,57,60], [55,59,62], [57,60,64]
+          ],
+          arp: [57,64,69,72,57,64,69,72, 55,62,67,71,55,62,67,71, 53,60,65,69,53,60,65,69, 52,59,64,68,52,59,64,71,
+                57,64,69,72,60,67,72,76, 53,60,65,69,55,62,67,71, 59,64,71,76,57,64,69,72, 52,59,64,68,57,64,69,76],
+          bas: [33,45,33,45,33,45,36,48, 31,43,31,43,31,43,35,47, 29,41,29,41,29,41,33,45, 28,40,28,40,32,44,35,47,
+                33,45,33,45,36,48,36,48, 29,41,29,41,31,43,31,43, 35,47,35,47,33,45,33,45, 28,40,32,44,33,45,33,45]
         },
         // エンディング: 感動的なシンセパッド＋エコーベル
         ending: {
@@ -1477,6 +1548,10 @@
       // Phase 7 (Final Assault)
       mother: null,
 
+      // Phase 8 (Secret Darius Wide Boss)
+      darius: null,
+      dariusWarnTimer: 0,
+
       stars: Array.from({ length: 95 }, () => ({
         x: Math.random() * W,
         y: Math.random() * H,
@@ -1490,6 +1565,7 @@
   // 6. 幕間デモ・フェーズリザルト・初期化
   // =========================================================================
   function openStory(phaseNum) {
+    setWideMode(phaseNum === 8);
     game.storyPhase = phaseNum;
     game.storyChar = 0;
     game.storyDone = false;
@@ -1501,8 +1577,11 @@
     endingOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
 
-    if (phaseNum === 8) sfx.startBgm('ending');
-    else sfx.stopBgm();
+    if (phaseNum === 9) sfx.startBgm('ending');
+    else {
+      sfx.stopBgm();
+      if (phaseNum === 8) sfx.seWarning();
+    }
   }
 
   function advanceStory() {
@@ -1513,18 +1592,22 @@
       game.storyDone = true;
       return;
     }
-    if (game.storyPhase === 8) {
+    if (game.storyPhase === 9) {
       if (game.score > saveData.hiScore) {
         saveData.hiScore = game.score;
         persistSave();
       }
+      const clearedSecret = game.phase === 8;
       appState = 'ending';
       endingStats.innerHTML = `
         <div style="color:#00f0ff; font-size:8px;">DIFFICULTY: ${game.cfg.label}</div>
         <div style="margin-top:6px;">FINAL SCORE</div>
         <div style="color:#ffe600; font-size:15px; margin:4px 0;">${game.score}</div>
         <div style="color:#22ff66; font-size:8px;">GRAZE: ${game.grazeCount} · MAX CHAIN: ${game.maxChain}</div>
-        <div style="color:#00f0ff; font-size:8.5px; margin-top:4px;">ALL 7 PHASES CLEARED!</div>
+        <div style="color:${clearedSecret ? '#ff2a6d' : '#00f0ff'}; font-size:8.5px; margin-top:6px;">
+          ${clearedSecret ? 'TRUE ENDING · KING FOSSIL DEFEATED!!' : 'ALL 7 PHASES CLEARED!'}
+        </div>
+        ${!clearedSecret ? '<div style="font-family:\'DotGothic16\',monospace; font-size:11px; color:#ffe600; margin-top:6px;">HINT: P7をノーダメージ(RANK S)で撃破すると真の最終決戦が…？</div>' : ''}
       `;
       endingOverlay.classList.remove('hidden');
       refreshTitleMeta();
@@ -1566,6 +1649,7 @@
   }
 
   function initPhase(num) {
+    setWideMode(num === 8);
     game.phase = num;
     game.phaseTime = 0;
     game.phaseDamages = 0;
@@ -1593,6 +1677,8 @@
     game.andorSpawned = false;
     game.geoglyphTriggered = false;
     game.mother = null;
+    game.darius = null;
+    game.dariusWarnTimer = 0;
     game.ufo = null;
     game.wingmanRescue = null;
     game.bannerTimer = 0;
@@ -1774,6 +1860,33 @@
       p.trail = Array.from({ length: 18 }, () => ({ x: p.x - 24, y: p.y }));
       game.spawnTimer = 0.9;
       sfx.startBgm('final');
+    } else if (num === 8) {
+      // 隠しPhase 8: ダライアス風ウルトラワイド最終魚型母艦戦
+      p.x = 90;
+      p.y = HUD_H + (H - HUD_H) / 2;
+      p.trail = Array.from({ length: 16 }, () => ({ x: p.x - 26, y: p.y }));
+      game.dariusWarnTimer = 2.8;
+      sfx.seWarning();
+      sfx.startBgm('darius');
+      game.darius = {
+        x: W + 190,
+        targetX: W - 158,
+        y: HUD_H + (H - HUD_H) / 2,
+        baseY: HUD_H + (H - HUD_H) / 2,
+        hp: 165,
+        maxHp: 165,
+        hitFlash: 0,
+        jawOpen: 0,
+        fireTimer: 1.4,
+        beamTimer: 4.0,
+        beamWarn: 0,
+        beamActive: 0,
+        parts: [
+          { name: 'dorsal', ox: -10, oy: -66, hp: 32, alive: true, hitFlash: 0 },
+          { name: 'pectoral', ox: -22, oy: 56, hp: 32, alive: true, hitFlash: 0 }
+        ],
+        dead: false
+      };
     }
 
     appState = 'playing';
@@ -1829,6 +1942,10 @@
       if (game.mother.barrierHp > 0) game.mother.barrierHp = Math.max(0, game.mother.barrierHp - 18);
       else game.mother.hp -= 16;
       game.mother.hitFlash = 0.15;
+    }
+    if (game.darius && !game.darius.dead) {
+      game.darius.hp -= 18;
+      game.darius.hitFlash = 0.15;
     }
     game.popups.push({ x: px, y: py - 20, text: 'BURST!!', color: '#00f0ff', life: 0.9, isWorld });
   }
@@ -1890,8 +2007,9 @@
     p.bank = Math.max(-1, Math.min(1, p.bank + dx * 0.08));
     if (game.phase === 1) {
       p.x = Math.max(20, Math.min(W - 20, p.x + dx));
-    } else if (game.phase === 7) {
-      p.x = Math.max(22, Math.min(W - 50, p.x + dx));
+    } else if (game.phase === 7 || game.phase === 8) {
+      const maxX = game.phase === 8 ? W - 160 : W - 50;
+      p.x = Math.max(22, Math.min(maxX, p.x + dx));
       p.y = Math.max(HUD_H + 18, Math.min(H - 18, p.y + dy));
     } else {
       const marginX = (game.phase === 2 || game.phase === 4) ? 26 : 18;
@@ -1943,12 +2061,13 @@
       pauseOverlay.classList.add('hidden');
       btnBurst.classList.remove('hidden');
       const isBoss = (game.phase === 4 && game.rearBoss) || (game.phase === 6 && game.andor) || (game.phase === 7 && game.mother);
-      const trackMap = { 1: 'invader', 2: 'zanac', 3: 'bosco', 4: 'pursuit', 5: 'galaga', 6: 'xevious', 7: 'final' };
+      const trackMap = { 1: 'invader', 2: 'zanac', 3: 'bosco', 4: 'pursuit', 5: 'galaga', 6: 'xevious', 7: 'final', 8: 'darius' };
       sfx.startBgm(isBoss ? 'boss' : trackMap[game.phase]);
     }
   }
 
   function backToTitle() {
+    setWideMode(false);
     appState = 'title';
     sfx.stopBgm();
     gameoverOverlay.classList.add('hidden');
@@ -2145,6 +2264,21 @@
   }
 
   function finishPhaseClear() {
+    if (game.phase === 7) {
+      // マザーコンピューターをランクS（ノーダメージ）撃破で隠しPhase 8（ダライアス）突入！
+      if (game.phaseResult && game.phaseResult.rank === 'S') {
+        saveData.secretUnlocked = true;
+        persistSave();
+        openStory(8);
+      } else {
+        openStory(9);
+      }
+      return;
+    }
+    if (game.phase === 8) {
+      openStory(9);
+      return;
+    }
     openStory(game.phase + 1);
   }
 
@@ -2275,6 +2409,7 @@
     else if (game.phase === 5) updatePhase5(dt);
     else if (game.phase === 6) updatePhase6(dt);
     else if (game.phase === 7) updatePhase7(dt);
+    else if (game.phase === 8) updatePhase8(dt);
 
     game.bullets = game.bullets.filter(b => !b.dead);
     game.eBullets = game.eBullets.filter(b => !b.dead);
@@ -2436,10 +2571,10 @@
   // Phase 2: ZANAC WARP 1 (武器レベルアップ Lv1〜Lv3 搭載)
   // =========================================================================
   function updatePhase2(dt) {
-    game.scrollY += 480 * dt;
+    game.scrollY += 740 * dt;
     for (const s of game.stars) {
-      s.y += 480 * s.z * 0.55 * dt;
-      if (s.y > H) { s.y = -8; s.x = Math.random() * W; }
+      s.y += 780 * s.z * 0.65 * dt;
+      if (s.y > H) { s.y = -14; s.x = Math.random() * W; }
     }
 
     if (game.phaseTime >= game.warpDuration) { clearCurrentPhase(); return; }
@@ -2916,10 +3051,10 @@
   // =========================================================================
   function updatePhase4(dt) {
     const p = game.player;
-    game.scrollY += 510 * dt;
+    game.scrollY += 780 * dt;
     for (const s of game.stars) {
-      s.y += 510 * s.z * 0.55 * dt;
-      if (s.y > H) { s.y = -8; s.x = Math.random() * W; }
+      s.y += 820 * s.z * 0.65 * dt;
+      if (s.y > H) { s.y = -14; s.x = Math.random() * W; }
     }
 
     fireZanacWeapons(dt, true);
@@ -3716,6 +3851,172 @@
   }
 
   // =========================================================================
+  // Phase 8 (SECRET): DARIUS ULTRA-WIDE FINAL BATTLESHIP《KING FOSSIL》
+  // =========================================================================
+  function updatePhase8(dt) {
+    const p = game.player;
+    game.scrollX += 240 * dt;
+    for (const s of game.stars) s.x = (s.x - 260 * s.z * dt + W) % W;
+
+    if (game.dariusWarnTimer > 0) game.dariusWarnTimer = Math.max(0, game.dariusWarnTimer - dt);
+
+    p.trail.unshift({ x: p.x, y: p.y });
+    if (p.trail.length > 14) p.trail.pop();
+    const optPos = p.trail[p.trail.length - 1] || { x: p.x - 26, y: p.y };
+
+    // ワイド画面用ツインショット＋ホーミングミサイル
+    p.fireCd -= dt;
+    if (p.fireCd <= 0) {
+      p.fireCd = 0.13;
+      sfx.seShot();
+      game.bullets.push({ x: p.x + 12, y: p.y - 3, vx: 660, vy: 0, dmg: 1.35, kind: 'N', dead: false });
+      game.bullets.push({ x: p.x + 12, y: p.y + 3, vx: 660, vy: 0, dmg: 1.35, kind: 'N', dead: false });
+      game.bullets.push({ x: optPos.x + 10, y: optPos.y, vx: 640, vy: 0, dmg: 1.25, kind: '0', dead: false });
+    }
+    p.missileCd -= dt;
+    if (p.missileCd <= 0) {
+      p.missileCd = 0.48;
+      game.bullets.push({ x: p.x + 6, y: p.y + 8, vx: 220, vy: 110, dmg: 2.2, kind: '3', dead: false });
+      game.bullets.push({ x: optPos.x + 6, y: optPos.y - 8, vx: 220, vy: -110, dmg: 2.0, kind: '3', dead: false });
+    }
+
+    const d = game.darius;
+    if (d && !d.dead) {
+      if (d.hitFlash > 0) d.hitFlash -= dt;
+      for (const pt of d.parts) if (pt.hitFlash > 0) pt.hitFlash -= dt;
+
+      if (d.x > d.targetX) {
+        d.x -= 95 * dt;
+      } else {
+        // 巨大な魚が宇宙を泳ぐようなうねり移動
+        d.y = d.baseY + Math.sin(game.phaseTime * 1.45) * 52;
+        d.x = d.targetX + Math.cos(game.phaseTime * 0.9) * 28;
+
+        d.fireTimer -= dt;
+        if (d.fireTimer <= 0) {
+          d.fireTimer = 1.05 / game.cfg.fireRateMul;
+          const dorsal = d.parts[0];
+          const pectoral = d.parts[1];
+          // 背びれ健在：追尾弾＆上方3way
+          if (dorsal.alive) {
+            const dx = d.x + dorsal.ox, dy = d.y + dorsal.oy;
+            const ang = Math.atan2(p.y - dy, p.x - dx);
+            fireEnemyBullet(dx, dy, Math.cos(ang) * 180, Math.sin(ang) * 180, false, '#ffe600');
+            if (game.cfg.extraSpread) {
+              fireEnemyBullet(dx, dy, Math.cos(ang - 0.2) * 165, Math.sin(ang - 0.2) * 165, false, '#ff8800');
+              fireEnemyBullet(dx, dy, Math.cos(ang + 0.2) * 165, Math.sin(ang + 0.2) * 165, false, '#ff8800');
+            }
+          }
+          // 胸びれ健在：扇状鱗弾
+          if (pectoral.alive) {
+            const px = d.x + pectoral.ox, py = d.y + pectoral.oy;
+            [-0.45, -0.22, 0, 0.22, 0.45].forEach(da => {
+              const ang = Math.PI + da;
+              fireEnemyBullet(px, py, Math.cos(ang) * 155, Math.sin(ang) * 155, false, '#00f0ff');
+            });
+          }
+          // 口コアから拡散弾
+          const mx = d.x - 86, my = d.y + 4;
+          const ma = Math.atan2(p.y - my, p.x - mx);
+          [-0.2, 0, 0.2].forEach(da => {
+            fireEnemyBullet(mx, my, Math.cos(ma + da) * 175, Math.sin(ma + da) * 175, false, '#ff2a6d');
+          });
+        }
+
+        // 口からの極太ウェーブレーザー
+        d.beamTimer -= dt;
+        if (d.beamTimer <= 0 && d.beamWarn <= 0 && d.beamActive <= 0) {
+          d.beamWarn = 1.15;
+          sfx.seWarning();
+        }
+        if (d.beamWarn > 0) {
+          d.beamWarn -= dt;
+          d.jawOpen = Math.min(1, d.jawOpen + dt * 3);
+          if (Math.random() < 0.7) {
+            const a = Math.random() * Math.PI * 2;
+            game.particles.push({
+              x: d.x - 92 + Math.cos(a) * 38, y: d.y + 4 + Math.sin(a) * 38,
+              vx: -Math.cos(a) * 130, vy: -Math.sin(a) * 130,
+              life: 0.26, size: 2, color: '#00f0ff', isWorld: false
+            });
+          }
+          if (d.beamWarn <= 0) { d.beamActive = 1.0; sfx.seLaser(); game.shake = 8; }
+        } else if (d.beamActive > 0) {
+          d.beamActive -= dt;
+          if (Math.abs(p.y - (d.y + 4)) < 19 && p.x < d.x - 82) hitPlayer();
+          if (d.beamActive <= 0) d.beamTimer = 3.6;
+        } else {
+          d.jawOpen = Math.max(0, d.jawOpen - dt * 2.5);
+        }
+      }
+
+      // 本体接触判定
+      if (Math.abs(p.x - d.x) < 88 && Math.abs(p.y - d.y) < 42) hitPlayer();
+    }
+
+    // 自機弾＆ホーミング弾更新
+    for (const b of game.bullets) {
+      if (b.kind === '3' && d && !d.dead) {
+        const a = Math.atan2(d.y - b.y, (d.x - 75) - b.x);
+        b.vx += Math.cos(a) * 1400 * dt;
+        b.vy += Math.sin(a) * 1400 * dt;
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp > 540) { b.vx = (b.vx / sp) * 540; b.vy = (b.vy / sp) * 540; }
+      }
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x > W + 24 || b.x < -24 || b.y < HUD_H - 16 || b.y > H + 16) { b.dead = true; continue; }
+
+      if (d && !d.dead) {
+        let hit = false;
+        for (const pt of d.parts) {
+          if (!pt.alive) continue;
+          const tx = d.x + pt.ox, ty = d.y + pt.oy;
+          if (Math.abs(b.x - tx) < 28 && Math.abs(b.y - ty) < 22) {
+            pt.hp -= b.dmg; pt.hitFlash = 0.08; hit = true;
+            if (pt.hp <= 0) {
+              pt.alive = false;
+              sfx.seExplode(true);
+              spawnExplosion(tx, ty, true, false);
+              addScore(4000, tx, ty, '#ffe600', false, true);
+              game.popups.push({ x: tx, y: ty - 16, text: 'PART DESTROYED!', color: '#00f0ff', life: 1.0 });
+            } else sfx.seArmorClank();
+            break;
+          }
+        }
+        // 口コア（最大弱点）＆本体
+        if (!hit && Math.abs(b.x - (d.x - 72)) < 36 && Math.abs(b.y - d.y) < 36) {
+          d.hp -= b.dmg * 1.15; d.hitFlash = 0.07; hit = true;
+          sfx.seHit();
+        } else if (!hit && Math.abs(b.x - d.x) < 95 && Math.abs(b.y - d.y) < 42) {
+          d.hp -= b.dmg * 0.45; d.hitFlash = 0.05; hit = true;
+          sfx.seArmorClank();
+        }
+        if (hit) {
+          b.dead = true;
+          if (d.hp <= 0) {
+            d.dead = true;
+            startBossDeathSequence(d.x, d.y, 25000, 110);
+            return;
+          }
+        }
+      }
+    }
+
+    for (const eb of game.eBullets) {
+      eb.x += eb.vx * dt;
+      eb.y += eb.vy * dt;
+      checkGraze(eb, p.x, p.y, false);
+      if (Math.abs(eb.x - p.x) < 6 && Math.abs(eb.y - p.y) < 6) {
+        eb.dead = true;
+        hitPlayer();
+      } else if (eb.x < -16 || eb.x > W + 16 || eb.y < HUD_H - 16 || eb.y > H + 16) {
+        eb.dead = true;
+      }
+    }
+  }
+
+  // =========================================================================
   // 10. 16-bit アーケード＆発光エフェクト描画レンダリング
   // =========================================================================
   function worldToScreen(wx, wy) {
@@ -3835,34 +4136,196 @@
       ctx.restore();
     }
 
-    // 星屑＆ワープスピードライン（チカチカ感を抑えた目に優しい光量）
+    // 星屑＆ワープスピードライン（目に優しい光量のまま、超高速ザナック疾走感！）
     const isWarp = ph === 2 || ph === 4;
     ctx.save();
-    if (isWarp) ctx.globalAlpha = 0.48;
+    if (isWarp) ctx.globalAlpha = 0.44;
     for (const s of game.stars) {
       ctx.fillStyle = s.c;
-      const len = isWarp ? Math.floor(s.z * 6 + 4) : (s.z > 1.8 ? 2 : 1);
+      const len = isWarp ? Math.floor(s.z * 16 + 10) : (s.z > 1.8 ? 2 : 1);
       ctx.fillRect(Math.floor(s.x), Math.floor(s.y), s.z > 2 ? 2 : 1, len);
     }
     ctx.restore();
 
     if (isWarp) {
-      // チカチカしない滑らかなネオンワープウォール
-      const wallCol = ph === 4 ? '#240b28' : '#0e1736';
-      const railCol = ph === 4 ? 'rgba(255, 42, 109, 0.45)' : 'rgba(0, 240, 255, 0.45)';
+      // チカチカしない滑らかなネオンワープウォール＋高速スリット
+      const wallCol = ph === 4 ? '#220a26' : '#0d1634';
+      const railCol = ph === 4 ? 'rgba(255, 42, 109, 0.5)' : 'rgba(0, 240, 255, 0.5)';
       ctx.fillStyle = wallCol;
       ctx.fillRect(0, HUD_H, 16, H - HUD_H);
       ctx.fillRect(W - 16, HUD_H, 16, H - HUD_H);
       ctx.fillStyle = railCol;
       ctx.fillRect(14, HUD_H, 2, H - HUD_H);
       ctx.fillRect(W - 16, HUD_H, 2, H - HUD_H);
-      const offY = Math.floor(game.scrollY * 0.45) % 80;
-      ctx.fillStyle = ph === 4 ? 'rgba(255, 100, 150, 0.25)' : 'rgba(0, 240, 255, 0.25)';
-      for (let y = HUD_H - 80 + offY; y < H; y += 80) {
-        ctx.fillRect(4, y, 8, 28);
-        ctx.fillRect(W - 12, y, 8, 28);
+      const offY = Math.floor(game.scrollY * 1.15) % 60;
+      ctx.fillStyle = ph === 4 ? 'rgba(255, 95, 145, 0.28)' : 'rgba(0, 240, 255, 0.28)';
+      for (let y = HUD_H - 60 + offY; y < H; y += 60) {
+        ctx.fillRect(4, y, 8, 22);
+        ctx.fillRect(W - 12, y, 8, 22);
       }
     }
+  }
+
+  // 専用デザイン：Phase 7 洞窟の重装甲ツインレーザー砲台
+  function drawCaveTurret(e) {
+    ctx.save();
+    ctx.translate(Math.floor(e.x), Math.floor(e.y));
+    if (drawArt('turret_cave', -16, -16, 32, 28, e.hitFlash > 0)) { ctx.restore(); return; }
+    // 台座装甲
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#3a4668';
+    ctx.beginPath();
+    ctx.moveTo(-14, 9); ctx.lineTo(-10, -2); ctx.lineTo(10, -2); ctx.lineTo(14, 9);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#8ea2c8'; ctx.lineWidth = 1.5; ctx.stroke();
+    // 砲塔ドーム
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#58287a';
+    ctx.beginPath(); ctx.arc(0, -3, 8, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#c84bff'; ctx.lineWidth = 1.2; ctx.stroke();
+    // 斜め上左を向くツインレーザー砲身
+    ctx.save();
+    ctx.rotate(-2.45);
+    ctx.fillStyle = '#9eb2d8';
+    ctx.fillRect(2, -4, 14, 3);
+    ctx.fillRect(2, 1, 14, 3);
+    ctx.fillStyle = '#ff8800';
+    ctx.fillRect(13, -4, 4, 3);
+    ctx.fillRect(13, 1, 4, 3);
+    ctx.restore();
+    // 発光コア
+    ctx.fillStyle = '#ffe600';
+    ctx.beginPath(); ctx.arc(0, -4, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 専用デザイン：隠しPhase 8 ダライアス風 最終魚型母艦《KING FOSSIL》
+  function drawDariusBoss(d) {
+    ctx.save();
+    ctx.translate(Math.floor(d.x), Math.floor(d.y));
+
+    // 口からの極太サイバーウェーブレーザー
+    if (d.beamWarn > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = Math.floor(game.time * 20) % 2 === 0 ? 'rgba(0, 240, 255, 0.75)' : 'rgba(255, 42, 109, 0.5)';
+      ctx.fillRect(-d.x, 2, d.x - 86, 4);
+      ctx.restore();
+    } else if (d.beamActive > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = '#00f0ff';
+      ctx.fillRect(-d.x, -15, d.x - 84, 38);
+      ctx.fillStyle = '#88f8ff';
+      ctx.fillRect(-d.x, -7, d.x - 84, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-d.x, -1, d.x - 84, 10);
+      ctx.restore();
+    }
+
+    if (drawArt('boss_darius', -126, -86, 252, 172, d.hitFlash > 0)) { ctx.restore(); return; }
+
+    const wag = Math.sin(game.time * 5.5) * 9;
+    const dorsal = d.parts[0];
+    const pectoral = d.parts[1];
+
+    // 尾びれジェット噴射炎（加算合成）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flame = 28 + Math.sin(game.time * 36) * 8;
+    const fg = ctx.createLinearGradient(104, wag, 104 + flame, wag);
+    fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.4, '#00f0ff'); fg.addColorStop(1, 'rgba(0,100,255,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(104, wag - 16); ctx.lineTo(104 + flame, wag); ctx.lineTo(104, wag + 16);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // 尾びれ（上下にうねる装甲フィン）
+    ctx.fillStyle = d.hitFlash > 0 ? '#ffffff' : '#2a4d8f';
+    ctx.strokeStyle = '#a8c8ff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(76, 0);
+    ctx.lineTo(126, -54 + wag);
+    ctx.lineTo(108, wag);
+    ctx.lineTo(126, 54 + wag);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // 背びれ（破壊可能パーツ）
+    if (dorsal.alive) {
+      ctx.fillStyle = dorsal.hitFlash > 0 ? '#ffffff' : '#3a62ad';
+      ctx.strokeStyle = '#ffe600'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-42, -32); ctx.lineTo(-4, -84); ctx.lineTo(36, -68); ctx.lineTo(42, -26);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff2a6d';
+      ctx.beginPath(); ctx.arc(dorsal.ox, dorsal.oy, 7, 0, Math.PI * 2); ctx.fill();
+    } else if (Math.random() < 0.16) {
+      spawnParticles(d.x + dorsal.ox, d.y + dorsal.oy, 1, '#ff8800', '#ffe600', false);
+    }
+
+    // 胸びれ（破壊可能パーツ）
+    if (pectoral.alive) {
+      ctx.fillStyle = pectoral.hitFlash > 0 ? '#ffffff' : '#3a62ad';
+      ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-46, 28); ctx.lineTo(-18, 76); ctx.lineTo(28, 56); ctx.lineTo(20, 26);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#00f0ff';
+      ctx.beginPath(); ctx.arc(pectoral.ox, pectoral.oy, 7, 0, Math.PI * 2); ctx.fill();
+    } else if (Math.random() < 0.16) {
+      spawnParticles(d.x + pectoral.ox, d.y + pectoral.oy, 1, '#ff8800', '#00f0ff', false);
+    }
+
+    // シーラカンス重装甲メインボディ（メタリックグラデーション）
+    const bodyGrad = ctx.createLinearGradient(0, -48, 0, 48);
+    if (d.hitFlash > 0) { bodyGrad.addColorStop(0, '#ffffff'); bodyGrad.addColorStop(1, '#ffffff'); }
+    else {
+      bodyGrad.addColorStop(0, '#d0e2ff');
+      bodyGrad.addColorStop(0.32, '#4a6ba8');
+      bodyGrad.addColorStop(0.68, '#233663');
+      bodyGrad.addColorStop(1, '#121c38');
+    }
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = '#d8e8ff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-104, -8);
+    ctx.quadraticCurveTo(-55, -52, 20, -40);
+    ctx.quadraticCurveTo(75, -26, 98, 0);
+    ctx.quadraticCurveTo(75, 26, 20, 40);
+    ctx.quadraticCurveTo(-55, 48, -96, 14 + d.jawOpen * 16);
+    ctx.lineTo(-76, 4);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 装甲鱗プレートライン（金色の装飾ライン）
+    ctx.strokeStyle = 'rgba(255, 224, 120, 0.55)';
+    ctx.lineWidth = 1.5;
+    for (let sx = -45; sx <= 55; sx += 22) {
+      ctx.beginPath();
+      ctx.arc(sx, 0, 26, -Math.PI * 0.42, Math.PI * 0.42);
+      ctx.stroke();
+    }
+
+    // 機械の赤い眼光
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = '#ff2a6d';
+    ctx.beginPath(); ctx.arc(-68, -14, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-70, -14, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // 開いた口内のエネルギーコアキャノン
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const cg = ctx.createRadialGradient(-84, 4, 2, -84, 4, 16 + d.jawOpen * 8);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(0.5, '#00f0ff');
+    cg.addColorStop(1, 'rgba(0,240,255,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(-84, 4, 16 + d.jawOpen * 8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
   }
 
   // 専用デザイン：Phase 3 八角形重装甲要塞（高精細アート＋開閉シャッター＆破壊演出）
@@ -4082,10 +4545,11 @@
 
     const sp = game.storyPhase;
     const data = STORY_DATA[sp];
+    const isWide = W > H;
 
-    // 上部イラスト演出（P1はレトロドット絵、P2〜6は高精細アートへ進化！）
+    // 上部／左側イラスト演出
     ctx.save();
-    ctx.translate(W / 2, 175);
+    ctx.translate(isWide ? W * 0.28 : W / 2, isWide ? H * 0.5 : 175);
     const bob = Math.sin(game.time * 3) * 7;
     if (sp === 1) {
       drawSpr(SPR.satellite, -28, bob + 10, 56, 28);
@@ -4122,14 +4586,25 @@
       if (!drawArt('fighter', -24, -22, 48, 46)) drawSpr(SPR.fighter, -22, 10, 44, 38);
       if (!drawArt('wingman', -20, 32, 40, 38)) drawSpr(SPR.wingman, -22, 60, 38, 34);
       ctx.restore();
+    } else if (sp === 8) {
+      ctx.save();
+      ctx.scale(0.75, 0.75);
+      drawDariusBoss({
+        x: 30, y: bob, hitFlash: 0, jawOpen: 0.4, beamWarn: 0, beamActive: 0,
+        parts: [{ ox: -10, oy: -66, alive: true, hitFlash: 0 }, { ox: -22, oy: 56, alive: true, hitFlash: 0 }]
+      });
+      ctx.restore();
     } else {
       if (!drawArt('fighter', -62, bob - 26, 56, 54)) drawSpr(SPR.fighter, -46, bob - 16, 38, 34);
       if (!drawArt('wingman', 8, bob - 26, 56, 54)) drawSpr(SPR.wingman, 8, bob - 16, 38, 34);
     }
     ctx.restore();
 
-    // 通信ログ枠＋動くオシロスコープ波形
-    const bx = 18, by = 312, bw = W - 36, bh = 242;
+    // 通信ログ枠＋動くオシロスコープ波形（縦長・ワイド両対応）
+    const bx = isWide ? Math.floor(W * 0.5) : 18;
+    const by = isWide ? 36 : 312;
+    const bw = isWide ? Math.floor(W * 0.46) : W - 36;
+    const bh = isWide ? H - 72 : 242;
     ctx.fillStyle = 'rgba(8, 14, 34, 0.95)';
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = data.senderCol;
@@ -4170,7 +4645,7 @@
       ctx.font = '9px "Press Start 2P", monospace';
       ctx.fillStyle = '#22ff66';
       ctx.textAlign = 'center';
-      ctx.fillText('TAP OR PRESS ENTER >>', W / 2, by + bh - 22);
+      ctx.fillText('TAP OR PRESS ENTER >>', bx + bw / 2, by + bh - 22);
       ctx.textAlign = 'left';
     }
   }
@@ -4178,7 +4653,10 @@
   function drawPhaseClearScreen() {
     drawPhaseBackground();
     const res = game.phaseResult;
-    const bx = 26, by = 180, bw = W - 52, bh = 250;
+    const bw = Math.min(308, W - 40);
+    const bh = 244;
+    const bx = Math.floor((W - bw) / 2);
+    const by = Math.floor((H - bh) / 2);
     ctx.fillStyle = 'rgba(8, 14, 34, 0.94)';
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = '#ffe600';
@@ -4228,8 +4706,8 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.fillText(`SC ${String(game.score).padStart(7, '0')}`, 8, 7);
-    ctx.fillStyle = '#ffe600';
-    ctx.fillText(`P${game.phase}/7`, 132, 7);
+    ctx.fillStyle = game.phase === 8 ? '#ff2a6d' : '#ffe600';
+    ctx.fillText(game.phase === 8 ? 'SECRET P8' : `P${game.phase}/7`, 132, 7);
 
     // コンボ倍率表示
     if (game.chain >= 2) {
@@ -4309,6 +4787,17 @@
       ctx.strokeRect(bx, by, bw, bh);
       const ratio = game.mother.barrierHp > 0 ? (game.mother.barrierHp / game.mother.maxBarrierHp) : Math.max(0, game.mother.hp / game.mother.maxHp);
       ctx.fillStyle = game.mother.barrierHp > 0 ? '#00f0ff' : '#ff2a6d';
+      ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * ratio), bh - 2);
+    } else if (game.phase === 8 && game.darius && !game.darius.dead) {
+      const bx = W - 240, by = 18, bw = 220, bh = 14;
+      ctx.fillStyle = '#ff2a6d';
+      ctx.fillText('KING FOSSIL', bx - 102, 21);
+      ctx.fillStyle = '#141d3d';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#ff2a6d';
+      ctx.strokeRect(bx, by, bw, bh);
+      const ratio = Math.max(0, game.darius.hp / game.darius.maxHp);
+      ctx.fillStyle = '#ff2a6d';
       ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * ratio), bh - 2);
     }
   }
@@ -4569,10 +5058,7 @@
       }
       for (const e of game.enemies) {
         if (e.type === 'turret') {
-          ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#4a5a8a';
-          ctx.fillRect(Math.floor(e.x - 8), Math.floor(e.y - 7), 16, 14);
-          ctx.fillStyle = '#ff8800';
-          ctx.fillRect(Math.floor(e.x - 4), Math.floor(e.y - 10), 8, 6);
+          drawCaveTurret(e);
         } else {
           ctx.save();
           ctx.translate(Math.floor(e.x), Math.floor(e.y));
@@ -4598,6 +5084,46 @@
         ctx.rotate(Math.PI / 2);
         if (!drawArt('fighter', -15, -15, 30, 30)) drawSpr(SPR.fighter, -11, -10, 22, 20);
         ctx.restore();
+      }
+    } else if (game.phase === 8) {
+      // 隠しPhase 8: ダライアス風ウルトラワイド最終戦描画
+      if (game.darius && !game.darius.dead) drawDariusBoss(game.darius);
+
+      const optPos = p.trail[p.trail.length - 1] || { x: p.x - 26, y: p.y };
+      ctx.save();
+      ctx.translate(Math.floor(optPos.x), Math.floor(optPos.y));
+      ctx.rotate(Math.PI / 2);
+      if (!drawArt('wingman', -13, -13, 26, 26)) drawSpr(SPR.wingman, -10, -9, 20, 18);
+      ctx.restore();
+
+      if (p.invTimer <= 0 || Math.floor(game.time * 16) % 2 === 0) {
+        ctx.save();
+        ctx.translate(Math.floor(p.x), Math.floor(p.y));
+        ctx.rotate(Math.PI / 2);
+        if (!drawArt('fighter', -15, -15, 30, 30)) drawSpr(SPR.fighter, -11, -10, 22, 20);
+        ctx.restore();
+      }
+
+      // ダライアス名物 WARNING!! 巨大サイレン警告オーバーレイ
+      if (game.dariusWarnTimer > 0) {
+        const pulse = 0.65 + Math.sin(game.time * 10) * 0.35;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, game.dariusWarnTimer) * pulse;
+        ctx.fillStyle = 'rgba(80, 0, 18, 0.72)';
+        ctx.fillRect(0, H / 2 - 44, W, 88);
+        ctx.strokeStyle = '#ff2a6d';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, H / 2 - 44, W, 88);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '20px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ff2a6d';
+        ctx.fillText('WARNING!!', W / 2, H / 2 - 16);
+        ctx.font = '9px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ffe600';
+        ctx.fillText('A HUGE BATTLESHIP "KING FOSSIL" IS APPROACHING FAST', W / 2, H / 2 + 16);
+        ctx.restore();
+        ctx.textAlign = 'left';
       }
     } else {
       // Phase 2, 4, 5
