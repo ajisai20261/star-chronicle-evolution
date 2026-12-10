@@ -534,14 +534,14 @@
       sender: 'EARTH ORBITAL CMD',
       senderCol: '#00f0ff',
       title: 'ORBITAL DEFENSE',
-      text: '20XX年、外宇宙より謎の艦隊が飛来。地球は急造の「軌道攻撃衛星」を起動し、絶望的な防衛戦へと突入した――。'
+      text: '20XX年、外宇宙より謎の艦隊が飛来。地球へ技術が漏洩せぬよう、あえて旧式兵器で編成された先遣隊を軌道衛星で迎撃せよ！※最新技術を積んだ「赤いUFO」を必ず撃墜せよ！'
     },
     2: {
       tag: 'PHASE 1 -> 2',
       sender: 'PEACE FACTION',
       senderCol: '#22ff66',
       title: 'ZANAC WARP',
-      text: '侵略軍の撃退に成功。その直後、宇宙人の「和平派」より極秘の設計図が届く。『暴走したマザーを止めてくれ』――地球製ワープ戦闘機、発進！'
+      text: '旧式艦隊の撃退と「赤いUFO」の鹵獲に成功！機体から和平派の極秘設計図を入手した。『暴走したマザーを止めてくれ』――地球製ワープ戦闘機、発進！'
     },
     3: {
       tag: 'PHASE 2 -> 3',
@@ -1257,6 +1257,10 @@
   const ART_MANIFEST = {
     fighter: 'assets/fighter.png',
     wingman: 'assets/wingman.png',
+    ufo: 'assets/ufo.png',
+    enemy_red: 'assets/enemy_red.png',
+    enemy_green: 'assets/enemy_green.png',
+    enemy_raider: 'assets/enemy_raider.png',
     boss_galaga: 'assets/boss_galaga.png',
     boss_fortress: 'assets/boss_fortress.png',
     boss_dreadnought: 'assets/boss_dreadnought.png',
@@ -1403,7 +1407,8 @@
       invMoveTimer: 0,
       invStepFrame: 0,
       ufo: null,
-      ufoTimer: 7,
+      ufoTimer: 4.5,
+      ufoCaptured: false,
 
       // Phase 2 & 4
       warpDuration: 26,
@@ -1560,7 +1565,8 @@
       game.invDir = 1;
       game.invMoveTimer = 0.5;
       game.invStepFrame = 0;
-      game.ufoTimer = 6.5;
+      game.ufoTimer = 4.2;
+      game.ufoCaptured = false;
 
       // 細分化されたトーチカ（撃ち抜き穴が開く）
       const bxList = [72, 180, 288];
@@ -2221,8 +2227,14 @@
 
     game.ufoTimer -= dt;
     if (game.ufoTimer <= 0 && !game.ufo) {
-      game.ufo = { x: -24, y: HUD_H + 22, vx: 86, hp: 1, dead: false };
-      game.ufoTimer = 11;
+      game.ufo = { x: -24, y: HUD_H + 24, vx: 82, hp: 1, dead: false };
+      game.ufoTimer = 7.2;
+      if (!game.ufoCaptured) {
+        sfx.seWarning();
+        game.bannerText = 'TARGET UFO!! SHOOT IT!';
+        game.bannerColor = '#00f0ff';
+        game.bannerTimer = 1.6;
+      }
     }
     if (game.ufo) {
       game.ufo.x += game.ufo.vx * dt;
@@ -2230,7 +2242,26 @@
     }
 
     const aliveCnt = game.enemies.length;
-    if (aliveCnt === 0) { clearCurrentPhase(); return; }
+    if (aliveCnt === 0) {
+      if (game.ufoCaptured) {
+        clearCurrentPhase();
+      } else {
+        // UFO未鹵獲のまま全滅 → 技術入手失敗でゲームオーバー！
+        sfx.stopBgm();
+        sfx.seGameOver();
+        appState = 'gameover';
+        btnBurst.classList.add('hidden');
+        gameoverStats.innerHTML = `
+          <div style="color:#ff2a6d;">TECH CAPTURE FAILED!</div>
+          <div style="font-family:'DotGothic16',monospace; font-size:12px; line-height:1.55; color:#d6e4ff; margin:8px 0;">
+            旧式艦隊は撃退したが、赤いUFOを取り逃がした！ワープ戦闘機の技術を入手できず、次なる本隊の侵攻を防げなかった……
+          </div>
+          <div style="color:#ffe600;">SCORE: ${game.score}</div>
+        `;
+        gameoverOverlay.classList.remove('hidden');
+      }
+      return;
+    }
     sfx.invaderTempo = 1.0 + (18 - aliveCnt) * 0.11;
 
     game.invMoveTimer -= dt;
@@ -2261,14 +2292,22 @@
       b.y += b.vy * dt;
       if (b.y < HUD_H) { b.dead = true; continue; }
 
-      if (game.ufo && Math.abs(b.x - game.ufo.x) < 16 && Math.abs(b.y - game.ufo.y) < 10) {
+      if (game.ufo && Math.abs(b.x - game.ufo.x) < 18 && Math.abs(b.y - game.ufo.y) < 13) {
         b.dead = true;
-        sfx.sePowerUp();
+        sfx.seLevelUp();
         spawnExplosion(game.ufo.x, game.ufo.y, true, false);
+        const firstCapture = !game.ufoCaptured;
+        game.ufoCaptured = true;
         p.shields = Math.min(p.maxShields, p.shields + 1);
         const mystery = [500, 1000, 1500, 3000][Math.floor(Math.random() * 4)];
         addScore(mystery, game.ufo.x, game.ufo.y, '#ffe600', false, true);
-        game.popups.push({ x: game.ufo.x, y: game.ufo.y + 13, text: 'SHIELD +1', color: '#22ff66', life: 0.95 });
+        game.popups.push({
+          x: game.ufo.x,
+          y: game.ufo.y + 14,
+          text: firstCapture ? 'BLUEPRINT GET!!' : 'SHIELD +1',
+          color: firstCapture ? '#00f0ff' : '#22ff66',
+          life: 1.25
+        });
         game.ufo = null;
         continue;
       }
@@ -3607,9 +3646,10 @@
     ctx.translate(W / 2, 175);
     const bob = Math.sin(game.time * 3) * 7;
     if (sp === 1) {
-      drawSpr(SPR.satellite, -28, bob - 14, 56, 28);
-      drawSpr(SPR.invA1, -92, -66 - bob, 32, 20);
-      drawSpr(SPR.invB1, 60, -66 + bob, 32, 20);
+      drawSpr(SPR.satellite, -28, bob + 10, 56, 28);
+      drawSpr(SPR.invA1, -104, -56 - bob, 32, 20);
+      drawSpr(SPR.invB1, 72, -56 + bob, 32, 20);
+      drawArt('ufo', -32, -88 + bob * 0.5, 64, 44);
     } else if (sp === 2 || sp === 4) {
       ctx.fillStyle = sp === 4 ? 'rgba(255,42,109,0.28)' : 'rgba(0,240,255,0.28)';
       for (let i = -3; i <= 3; i++) ctx.fillRect(i * 42, -75, 2, 150);
@@ -3757,7 +3797,12 @@
       ctx.fillRect(40 + i * 14, 23, 11, 8);
     }
 
-    if (game.phase === 2 || game.phase === 4) {
+    if (game.phase === 1) {
+      const ufoOk = game.ufoCaptured;
+      const blink = !ufoOk && Math.floor(game.time * 5) % 2 === 0;
+      ctx.fillStyle = ufoOk ? '#22ff66' : (blink ? '#ff2a6d' : '#ffe600');
+      ctx.fillText(ufoOk ? 'UFO:TECH GET!' : 'UFO:CAPTURE!', W - 116, 24);
+    } else if (game.phase === 2 || game.phase === 4) {
       ctx.fillStyle = EQUIP_INFO[p.equip].col;
       const lvTxt = p.equip === 'N' ? '' : ` L${p.equipLv}`;
       ctx.fillText(`EQ:${EQUIP_INFO[p.equip].name}${lvTxt}`, 8, 39);
@@ -3826,7 +3871,11 @@
         ctx.fillStyle = bk.hp === 2 ? '#28ff72' : '#0e9e42';
         ctx.fillRect(bk.x - 3, bk.y - 3, 6, 6);
       }
-      if (game.ufo) drawSpr(SPR.ufo, game.ufo.x - 12, game.ufo.y - 6, 24, 12);
+      if (game.ufo) {
+        if (!drawArt('ufo', game.ufo.x - 19, game.ufo.y - 13, 38, 26)) {
+          drawSpr(SPR.ufo, game.ufo.x - 12, game.ufo.y - 6, 24, 12);
+        }
+      }
       for (const e of game.enemies) {
         const sp = e.type === 'invB'
           ? (game.invStepFrame === 0 ? SPR.invB1 : SPR.invB2)
@@ -3889,8 +3938,16 @@
 
       for (const e of game.enemies) {
         const s = worldToScreen(e.wx, e.wy);
-        const sp = e.type === 'enemyRaider' ? SPR.enemyRaider : SPR.enemyRed;
-        drawSpr(sp, s.x - 9, s.y - 7, 18, 14, e.hitFlash > 0);
+        const artKey = e.type === 'enemyRaider' ? 'enemy_raider' : 'enemy_red';
+        const ang = Math.atan2(wrapDelta(p.wy, e.wy), wrapDelta(p.wx, e.wx)) - Math.PI / 2;
+        ctx.save();
+        ctx.translate(Math.floor(s.x), Math.floor(s.y));
+        ctx.rotate(ang);
+        if (!drawArt(artKey, -13, -12, 26, 24, e.hitFlash > 0)) {
+          const sp = e.type === 'enemyRaider' ? SPR.enemyRaider : SPR.enemyRed;
+          drawSpr(sp, -9, -7, 18, 14, e.hitFlash > 0);
+        }
+        ctx.restore();
       }
 
       if (p.invTimer <= 0 || Math.floor(game.time * 16) % 2 === 0) {
@@ -3940,7 +3997,13 @@
           ctx.fillStyle = '#ff8800';
           ctx.fillRect(Math.floor(e.x - 4), Math.floor(e.y - 10), 8, 6);
         } else {
-          drawSpr(SPR.enemyRed, e.x - 9, e.y - 7, 18, 14, e.hitFlash > 0);
+          ctx.save();
+          ctx.translate(Math.floor(e.x), Math.floor(e.y));
+          ctx.rotate(Math.PI / 2);
+          if (!drawArt('enemy_red', -13, -12, 26, 24, e.hitFlash > 0)) {
+            drawSpr(SPR.enemyRed, -9, -7, 18, 14, e.hitFlash > 0);
+          }
+          ctx.restore();
         }
       }
       if (game.mother && !game.mother.dead) drawMotherComputer(game.mother);
@@ -4016,8 +4079,15 @@
             drawSpr(SPR.galagaBoss, e.x - 14, e.y - 10, 28, 20, e.hitFlash > 0);
           }
         } else {
-          const sp = e.type === 'enemyGreen' ? SPR.enemyGreen : (e.type === 'enemyRaider' ? SPR.enemyRaider : SPR.enemyRed);
-          drawSpr(sp, e.x - 10, e.y - 8, 20, 16, e.hitFlash > 0);
+          const artKey = e.type === 'enemyGreen' ? 'enemy_green' : (e.type === 'enemyRaider' ? 'enemy_raider' : 'enemy_red');
+          ctx.save();
+          ctx.translate(Math.floor(e.x), Math.floor(e.y));
+          if (e.fromBottom) ctx.rotate(Math.PI);
+          if (!drawArt(artKey, -14, -12, 28, 24, e.hitFlash > 0)) {
+            const sp = e.type === 'enemyGreen' ? SPR.enemyGreen : (e.type === 'enemyRaider' ? SPR.enemyRaider : SPR.enemyRed);
+            drawSpr(sp, -10, -8, 20, 16, e.hitFlash > 0);
+          }
+          ctx.restore();
         }
       }
 
