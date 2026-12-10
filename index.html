@@ -599,11 +599,15 @@
   }
 
   // =========================================================================
-  // 2. Web Audio API 16-bit風 4ch チップチューン＆効果音エンジン
+  // 2. Web Audio API 時代進化型シンセ＆効果音エンジン
+  //    P1(1978 4音行進) -> P2(8-bit FC) -> P3(PSG+Echo) -> P4(FM音源)
+  //    -> P5(16-bit Pad+Lead) -> P6/BOSS(ネオレトロ・シンセウェーブ64step)
   // =========================================================================
   class SoundEngine {
     constructor() {
       this.ctx = null;
+      this.master = null;
+      this.delayIn = null;
       this.noiseBuffer = null;
       this.enabled = true;
       this.bgmPlaying = false;
@@ -614,47 +618,84 @@
       this.invaderTempo = 1.0;
 
       this.tracks = {
+        // Phase 2: 8-bit ファミコン/MSX 高速チップチューン
         zanac: {
+          era: '8bit',
           bpm: 178,
-          mel: [76,0,79,83,84,0,83,79,76,79,83,76,74,0,71,0, 72,0,76,79,81,0,79,76,74,76,79,74,71,0,74,79],
-          arp: [64,67,71,67,64,67,71,67,69,72,76,72,67,71,74,71, 60,64,67,64,65,69,72,69,62,67,71,67,67,71,74,71],
-          bas: [40,52,40,52,40,52,43,55,45,57,45,57,47,59,43,55, 48,60,48,60,45,57,45,57,43,55,43,55,47,59,47,59]
+          mel: [76,0,79,83,84,0,83,79, 76,79,83,76,74,0,71,0, 72,0,76,79,81,0,79,76, 74,76,79,74,71,0,74,79],
+          arp: [64,67,71,67,64,67,71,67, 69,72,76,72,67,71,74,71, 60,64,67,64,65,69,72,69, 62,67,71,67,67,71,74,71],
+          bas: [40,52,40,52,40,52,43,55, 45,57,45,57,47,59,43,55, 48,60,48,60,45,57,45,57, 43,55,43,55,47,59,47,59]
         },
+        // Phase 3: アーケードPSG＋宇宙ディレイ
         bosco: {
-          bpm: 138,
-          mel: [69,0,72,0,76,0,79,76,74,0,72,0,71,0,69,0, 69,0,72,0,76,0,81,0,79,76,74,0,76,0,0,0],
-          arp: [57,60,64,60,60,64,67,64,62,65,69,65,59,62,67,62, 57,60,64,60,60,64,67,64,55,59,62,59,59,64,67,64],
-          bas: [45,0,57,45,48,0,60,48,50,0,62,50,47,0,59,47, 45,0,57,45,48,0,60,48,43,0,55,43,47,0,59,47]
+          era: 'psg_echo',
+          bpm: 142,
+          mel: [69,0,72,0,76,0,79,76, 74,0,72,0,71,0,69,0, 69,0,72,0,76,0,81,0, 79,76,74,0,76,0,79,0],
+          arp: [57,60,64,60,60,64,67,64, 62,65,69,65,59,62,67,62, 57,60,64,60,60,64,67,64, 55,59,62,59,59,64,67,64],
+          bas: [45,0,57,45,48,0,60,48, 50,0,62,50,47,0,59,47, 45,0,57,45,48,0,60,48, 43,0,55,43,47,0,59,47]
         },
+        // Phase 4: 16-bit FM音源（メガドライブ・アーケード風エッジの効いた追撃曲）
         pursuit: {
+          era: 'fm16',
           bpm: 186,
-          mel: [69,72,75,76,69,72,75,76,79,76,75,72,69,0,67,0, 69,72,75,76,81,79,76,75,76,0,72,0,75,0,79,0],
-          arp: [57,60,63,64,57,60,63,64,60,63,67,63,55,59,62,59, 57,60,63,64,61,64,69,64,64,67,71,67,63,67,71,67],
-          bas: [33,45,33,45,36,48,39,51,33,45,33,45,31,43,32,44, 33,45,33,45,36,48,39,51,40,52,39,51,36,48,35,47]
+          mel: [69,72,75,76,69,72,75,76, 79,76,75,72,69,0,67,0, 69,72,75,76,81,79,76,75, 76,0,72,0,75,0,79,0,
+                81,0,79,76,75,76,79,0, 76,75,72,69,72,0,75,0, 76,0,79,81,84,0,81,79, 76,0,75,0,79,0,81,0],
+          arp: [57,60,63,64,57,60,63,64, 60,63,67,63,55,59,62,59, 57,60,63,64,61,64,69,64, 64,67,71,67,63,67,71,67,
+                57,60,64,69,55,59,62,67, 53,57,60,65,52,56,59,64, 57,60,64,69,60,64,67,72, 64,68,71,76,63,67,71,75],
+          bas: [33,45,33,45,36,48,39,51, 33,45,33,45,31,43,32,44, 33,45,33,45,36,48,39,51, 40,52,39,51,36,48,35,47,
+                33,45,33,45,31,43,31,43, 29,41,29,41,28,40,32,44, 33,45,33,45,36,48,36,48, 40,52,40,52,39,51,35,47]
         },
+        // Phase 5: 16-bit 壮大シンセ＋コードパッド（宇宙決戦の幕開け）
         galaga: {
-          bpm: 154,
-          mel: [72,76,79,0,76,79,84,0,81,79,76,72,74,0,79,0, 72,76,79,0,84,83,81,79,76,79,83,79,84,0,0,0],
-          arp: [60,64,67,72,60,64,67,72,57,60,64,69,55,59,62,67, 60,64,67,72,57,60,64,69,55,59,62,67,60,64,67,72],
-          bas: [48,0,55,0,48,0,55,0,45,0,52,0,43,0,50,0, 48,0,55,0,45,0,52,0,43,0,50,0,48,0,55,0]
+          era: 'snes16',
+          bpm: 158,
+          mel: [72,76,79,0,76,79,84,0, 81,79,76,72,74,0,79,0, 72,76,79,0,84,83,81,79, 76,79,83,79,84,0,0,0,
+                84,0,83,81,79,0,76,79, 81,0,79,76,74,0,79,0, 76,79,81,84,86,0,84,83, 84,0,79,0,84,0,0,0],
+          chords: [
+            [60,64,67], [57,60,64], [53,57,60], [55,59,62],
+            [60,64,67], [57,60,64], [55,59,62], [60,64,67]
+          ],
+          bas: [48,48,55,48,48,48,55,48, 45,45,52,45,43,43,50,43, 48,48,55,48,45,45,52,45, 43,43,50,43,48,48,55,48,
+                48,48,60,48,45,45,57,45, 41,41,53,41,43,43,55,43, 45,45,57,45,41,41,53,41, 43,43,55,43,48,48,55,48]
         },
+        // Phase 6: 現代ネオレトロ・シンセウェーブ（64ステップ壮大アレンジ）
         final: {
-          bpm: 170,
-          mel: [76,0,76,79,81,0,79,76,74,0,74,76,79,0,76,74, 72,0,72,76,79,0,83,0,84,83,81,79,83,0,0,0],
-          arp: [64,67,71,76,65,69,72,77,62,67,71,74,64,68,71,76, 60,64,67,72,62,67,71,74,65,69,72,77,64,68,71,76],
-          bas: [40,40,52,40,45,45,57,45,43,43,55,43,47,47,59,47, 48,48,60,48,43,43,55,43,45,45,57,45,47,47,59,47]
+          era: 'synthwave',
+          bpm: 174,
+          mel: [76,0,76,79,81,0,79,76, 74,0,74,76,79,0,76,74, 72,0,72,76,79,0,83,0, 84,83,81,79,83,0,79,0,
+                88,0,86,84,83,0,79,83, 84,0,83,81,79,0,76,79, 81,0,83,84,86,0,83,79, 88,0,86,83,88,0,0,0],
+          chords: [
+            [64,67,71], [62,66,69], [60,64,67], [59,63,66],
+            [64,67,71], [60,64,67], [62,66,69], [64,67,71]
+          ],
+          arp: [64,67,71,76,65,69,72,77, 62,67,71,74,64,68,71,76, 60,64,67,72,62,67,71,74, 65,69,72,77,64,68,71,76,
+                64,71,76,79,62,69,74,78, 60,67,72,76,59,66,71,75, 64,71,76,79,60,67,72,76, 62,69,74,78,64,71,76,83],
+          bas: [40,40,52,40,40,40,52,40, 38,38,50,38,38,38,50,38, 36,36,48,36,36,36,48,36, 35,35,47,35,38,38,50,38,
+                40,40,52,40,38,38,50,38, 36,36,48,36,35,35,47,35, 36,36,48,36,38,38,50,38, 40,40,52,40,40,52,47,43]
         },
+        // ボス専用曲: ヘヴィ・サイバーFM＆SuperSawメタル（64ステップ）
         boss: {
+          era: 'boss_metal',
           bpm: 192,
-          mel: [64,67,70,71,70,67,64,0, 64,67,70,71,76,75,71,0, 69,72,75,76,75,72,69,0, 71,0,74,0,76,75,74,71],
-          arp: [52,55,58,59,52,55,58,59, 52,55,58,59,52,58,64,59, 57,60,63,64,57,60,63,64, 59,62,65,67,59,63,66,71],
-          bas: [28,40,28,40,31,43,34,46, 28,40,28,40,35,47,34,46, 33,45,33,45,36,48,39,51, 35,47,35,47,35,47,38,50]
+          mel: [64,67,70,71,70,67,64,0, 64,67,70,71,76,75,71,0, 69,72,75,76,75,72,69,0, 71,0,74,0,76,75,74,71,
+                76,0,79,76,75,0,71,75, 76,0,79,82,83,0,79,76, 81,0,79,76,75,76,79,0, 83,0,82,79,83,0,76,0],
+          chords: [
+            [52,55,59], [52,58,64], [57,60,64], [59,63,66],
+            [52,55,59], [55,58,62], [57,60,64], [59,63,66]
+          ],
+          arp: [52,55,58,59,52,55,58,59, 52,55,58,59,52,58,64,59, 57,60,63,64,57,60,63,64, 59,62,65,67,59,63,66,71,
+                52,59,64,67,51,58,63,66, 52,59,64,67,55,62,67,70, 57,64,69,72,56,63,68,71, 59,66,71,75,59,66,71,78],
+          bas: [28,40,28,40,31,43,34,46, 28,40,28,40,35,47,34,46, 33,45,33,45,36,48,39,51, 35,47,35,47,35,47,38,50,
+                28,40,28,40,27,39,27,39, 28,40,28,40,31,43,34,46, 33,45,33,45,32,44,32,44, 35,47,35,47,35,47,38,50]
         },
+        // エンディング: 感動的なシンセパッド＋エコーベル
         ending: {
-          bpm: 120,
-          mel: [72,0,76,0,79,0,84,0,83,0,79,0,81,0,76,0, 77,0,81,0,79,0,76,0,74,0,79,0,72,0,0,0],
-          arp: [60,64,67,72,60,64,67,72,55,59,62,67,57,60,64,69, 53,57,60,65,60,64,67,72,55,59,62,67,60,64,67,72],
-          bas: [48,0,55,0,48,0,55,0,43,0,50,0,45,0,52,0, 41,0,48,0,48,0,55,0,43,0,50,0,48,0,0,0]
+          era: 'ending',
+          bpm: 118,
+          mel: [72,0,76,0,79,0,84,0, 83,0,79,0,81,0,76,0, 77,0,81,0,79,0,76,0, 74,0,79,0,72,0,0,0],
+          chords: [[60,64,67], [55,59,62], [53,57,60], [60,64,67]],
+          arp: [60,64,67,72,60,64,67,72, 55,59,62,67,57,60,64,69, 53,57,60,65,60,64,67,72, 55,59,62,67,60,64,67,72],
+          bas: [48,0,55,0,48,0,55,0, 43,0,50,0,45,0,52,0, 41,0,48,0,48,0,55,0, 43,0,50,0,48,0,0,0]
         }
       };
     }
@@ -665,6 +706,33 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) {
             this.ctx = new AC();
+            // マスターコンプレッサー（迫力＆音割れ防止）
+            const comp = this.ctx.createDynamicsCompressor();
+            comp.threshold.value = -16;
+            comp.knee.value = 18;
+            comp.ratio.value = 4;
+            comp.attack.value = 0.005;
+            comp.release.value = 0.12;
+            comp.connect(this.ctx.destination);
+            this.master = comp;
+
+            // エコー用ディレイバス（Phase 3以降で進化する空間表現）
+            const delay = this.ctx.createDelay(0.6);
+            delay.delayTime.value = 0.21;
+            const fb = this.ctx.createGain();
+            fb.gain.value = 0.28;
+            const wet = this.ctx.createGain();
+            wet.gain.value = 0.24;
+            const lpf = this.ctx.createBiquadFilter();
+            lpf.type = 'lowpass';
+            lpf.frequency.value = 2800;
+            delay.connect(lpf);
+            lpf.connect(fb);
+            fb.connect(delay);
+            lpf.connect(wet);
+            wet.connect(this.master);
+            this.delayIn = delay;
+
             const sr = this.ctx.sampleRate;
             const buf = this.ctx.createBuffer(1, sr * 0.6, sr);
             const data = buf.getChannelData(0);
@@ -678,8 +746,8 @@
 
     midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
-    playTone(freq, type, dur, vol, time = null, slideTo = null) {
-      if (!this.enabled || !this.ctx) return;
+    playTone(freq, type, dur, vol, time = null, slideTo = null, sendEcho = false) {
+      if (!this.enabled || !this.ctx || !this.master) return;
       try {
         const t = time || this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
@@ -690,14 +758,107 @@
         gain.gain.setValueAtTime(vol, t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.master);
+        if (sendEcho && this.delayIn) gain.connect(this.delayIn);
         osc.start(t);
-        osc.stop(t + dur + 0.01);
+        osc.stop(t + dur + 0.015);
+      } catch (_) {}
+    }
+
+    // 2オペレータFM合成（Phase 4 メガドライブ/アーケードFM音源・ボスベース用）
+    playFM(freq, dur, vol, time, modRatio = 2.0, modIndex = 180, sendEcho = false) {
+      if (!this.enabled || !this.ctx || !this.master) return;
+      try {
+        const t = time || this.ctx.currentTime;
+        const car = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const outGain = this.ctx.createGain();
+
+        car.type = 'sine';
+        mod.type = 'sine';
+        car.frequency.setValueAtTime(freq, t);
+        mod.frequency.setValueAtTime(freq * modRatio, t);
+
+        modGain.gain.setValueAtTime(modIndex, t);
+        modGain.gain.exponentialRampToValueAtTime(Math.max(1, modIndex * 0.12), t + dur);
+
+        outGain.gain.setValueAtTime(vol, t);
+        outGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        mod.connect(modGain);
+        modGain.connect(car.frequency);
+        car.connect(outGain);
+        outGain.connect(this.master);
+        if (sendEcho && this.delayIn) outGain.connect(this.delayIn);
+
+        car.start(t); mod.start(t);
+        car.stop(t + dur + 0.02); mod.stop(t + dur + 0.02);
+      } catch (_) {}
+    }
+
+    // SuperSawリード（Phase 5/6/ボス用：デチューン2音＋ローパスフィルター）
+    playSuperSaw(freq, dur, vol, time, cutoff = 3400, sendEcho = true) {
+      if (!this.enabled || !this.ctx || !this.master) return;
+      try {
+        const t = time || this.ctx.currentTime;
+        const o1 = this.ctx.createOscillator();
+        const o2 = this.ctx.createOscillator();
+        const filt = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        o1.type = 'sawtooth'; o2.type = 'sawtooth';
+        o1.frequency.setValueAtTime(freq, t);
+        o2.frequency.setValueAtTime(freq, t);
+        o1.detune.value = -9; o2.detune.value = 9;
+
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(cutoff, t);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(400, cutoff * 0.35), t + dur);
+        filt.Q.value = 2.5;
+
+        gain.gain.setValueAtTime(vol * 0.6, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        o1.connect(filt); o2.connect(filt);
+        filt.connect(gain);
+        gain.connect(this.master);
+        if (sendEcho && this.delayIn) gain.connect(this.delayIn);
+
+        o1.start(t); o2.start(t);
+        o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+      } catch (_) {}
+    }
+
+    // 壮大なコードパッド（Phase 5/6/ボス/エンディング用）
+    playPad(notes, dur, vol, time) {
+      if (!this.enabled || !this.ctx || !this.master) return;
+      try {
+        const t = time || this.ctx.currentTime;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(1400, t);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        filt.connect(gain);
+        gain.connect(this.master);
+        if (this.delayIn) gain.connect(this.delayIn);
+
+        notes.forEach(m => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(this.midiToFreq(m), t);
+          osc.connect(filt);
+          osc.start(t);
+          osc.stop(t + dur + 0.03);
+        });
       } catch (_) {}
     }
 
     playNoise(dur, vol, time = null, filterFreq = 1200) {
-      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      if (!this.enabled || !this.ctx || !this.noiseBuffer || !this.master) return;
       try {
         const t = time || this.ctx.currentTime;
         const src = this.ctx.createBufferSource();
@@ -710,60 +871,60 @@
         gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
         src.connect(filter);
         filter.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.master);
         src.start(t);
         src.stop(t + dur + 0.01);
       } catch (_) {}
     }
 
     seType() { this.playTone(760 + Math.random() * 140, 'square', 0.022, 0.02); }
-    seShot() { this.playTone(920, 'square', 0.032, 0.018, null, 340); }
-    seLaser() { this.playTone(1300, 'sawtooth', 0.075, 0.026, null, 420); }
+    seShot() { this.playTone(920, 'square', 0.032, 0.017, null, 340); }
+    seLaser() { this.playTone(1300, 'sawtooth', 0.075, 0.025, null, 420); }
     seHit() { this.playTone(260, 'square', 0.024, 0.022, null, 130); }
     seArmorClank() { this.playTone(620, 'triangle', 0.035, 0.03, null, 380); }
     seGraze() { this.playTone(1550, 'sine', 0.035, 0.028, null, 2100); }
     seExplode(big = false) {
-      this.playNoise(big ? 0.42 : 0.14, big ? 0.15 : 0.07, null, big ? 320 : 900);
-      this.playTone(big ? 110 : 185, 'sawtooth', big ? 0.32 : 0.1, big ? 0.08 : 0.04, null, 28);
+      this.playNoise(big ? 0.42 : 0.14, big ? 0.16 : 0.075, null, big ? 300 : 900);
+      this.playTone(big ? 110 : 185, 'sawtooth', big ? 0.34 : 0.1, big ? 0.085 : 0.04, null, 26);
     }
     sePowerUp() {
       if (!this.enabled || !this.ctx) return;
       const t = this.ctx.currentTime;
-      [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 'square', 0.07, 0.05, t + i * 0.05));
+      [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 'square', 0.07, 0.05, t + i * 0.05, null, true));
     }
     seLevelUp() {
       if (!this.enabled || !this.ctx) return;
       const t = this.ctx.currentTime;
-      [587, 740, 880, 1175, 1480].forEach((f, i) => this.playTone(f, 'square', 0.075, 0.055, t + i * 0.045));
+      [587, 740, 880, 1175, 1480].forEach((f, i) => this.playFM(f, 0.09, 0.055, t + i * 0.045, 2, 120, true));
     }
     seDocking() {
       if (!this.enabled || !this.ctx) return;
       const t = this.ctx.currentTime;
-      [523, 659, 784, 987, 1046, 1318].forEach((f, i) => this.playTone(f, 'square', 0.09, 0.055, t + i * 0.06));
+      [523, 659, 784, 987, 1046, 1318].forEach((f, i) => this.playSuperSaw(f, 0.14, 0.06, t + i * 0.06, 4000, true));
     }
     seShieldHit() {
       this.playTone(320, 'sawtooth', 0.16, 0.09, null, 110);
       this.playNoise(0.14, 0.08, null, 700);
     }
     seBurst() {
-      this.playNoise(0.42, 0.15, null, 620);
-      this.playTone(920, 'sawtooth', 0.34, 0.085, null, 85);
+      this.playNoise(0.45, 0.16, null, 600);
+      this.playTone(960, 'sawtooth', 0.36, 0.09, null, 75, true);
     }
     seWarning() {
       if (!this.enabled || !this.ctx) return;
       const t = this.ctx.currentTime;
-      this.playTone(440, 'sawtooth', 0.22, 0.065, t, 880);
-      this.playTone(880, 'sawtooth', 0.22, 0.065, t + 0.24, 440);
+      this.playTone(440, 'sawtooth', 0.22, 0.065, t, 880, true);
+      this.playTone(880, 'sawtooth', 0.22, 0.065, t + 0.24, 440, true);
     }
     sePhaseClear() {
       if (!this.enabled || !this.ctx) return;
       const t = this.ctx.currentTime;
-      [523, 659, 784, 1046, 1318].forEach((f, i) => this.playTone(f, 'square', 0.13, 0.06, t + i * 0.085));
+      [523, 659, 784, 1046, 1318].forEach((f, i) => this.playSuperSaw(f, 0.18, 0.06, t + i * 0.085, 3800, true));
     }
     seGameOver() {
       if (!this.enabled || !this.ctx) return;
       const t = this.ctx.currentTime;
-      [392, 370, 349, 311, 261].forEach((f, i) => this.playTone(f, 'square', i === 4 ? 0.42 : 0.15, 0.065, t + i * 0.16));
+      [392, 370, 349, 311, 261].forEach((f, i) => this.playTone(f, 'square', i === 4 ? 0.45 : 0.15, 0.065, t + i * 0.16, null, true));
     }
 
     startBgm(track) {
@@ -789,13 +950,14 @@
     schedule() {
       if (!this.bgmPlaying || !this.ctx) return;
 
+      // Phase 1: 1978年 原始的インベーダー4音行進（ドライ＆テンポ加速）
       if (this.track === 'invader') {
         const stepTime = Math.max(0.12, 0.44 / this.invaderTempo);
         const notes = [45, 43, 41, 40];
         while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
           if (this.enabled) {
             const n = notes[this.step % 4];
-            this.playTone(this.midiToFreq(n), 'triangle', stepTime * 0.65, 0.09, this.nextNoteTime);
+            this.playTone(this.midiToFreq(n), 'triangle', stepTime * 0.65, 0.1, this.nextNoteTime);
           }
           this.nextNoteTime += stepTime;
           this.step++;
@@ -811,19 +973,79 @@
       }
 
       const stepTime = 60 / data.bpm / 4;
+      const era = data.era;
+
       while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
         if (this.enabled) {
           const idx = this.step % data.mel.length;
           const m = data.mel[idx];
           const a = data.arp ? data.arp[idx] : 0;
           const b = data.bas[idx];
-          if (m > 0) this.playTone(this.midiToFreq(m), 'square', stepTime * 0.82, 0.024, this.nextNoteTime);
-          if (a > 0) this.playTone(this.midiToFreq(a), 'triangle', stepTime * 0.65, 0.014, this.nextNoteTime);
-          if (b > 0) this.playTone(this.midiToFreq(b), 'triangle', stepTime * 0.88, 0.044, this.nextNoteTime);
-          if (this.track !== 'ending') {
-            if (this.step % 4 === 0) this.playTone(112, 'triangle', 0.055, 0.05, this.nextNoteTime, 38);
-            else if (this.step % 4 === 2) this.playNoise(0.045, 0.025, this.nextNoteTime, 1750);
-            else if (this.step % 2 === 1) this.playNoise(0.018, 0.01, this.nextNoteTime, 4800);
+          const t = this.nextNoteTime;
+
+          // コードパッド（8ステップごとに和音チェンジ）
+          if (data.chords && idx % 8 === 0) {
+            const chord = data.chords[Math.floor(idx / 8) % data.chords.length];
+            this.playPad(chord, stepTime * 7.8, era === 'ending' ? 0.022 : 0.018, t);
+          }
+
+          if (era === '8bit') {
+            if (m > 0) this.playTone(this.midiToFreq(m), 'square', stepTime * 0.82, 0.026, t);
+            if (a > 0) this.playTone(this.midiToFreq(a), 'triangle', stepTime * 0.65, 0.015, t);
+            if (b > 0) this.playTone(this.midiToFreq(b), 'triangle', stepTime * 0.88, 0.048, t);
+          } else if (era === 'psg_echo') {
+            if (m > 0) {
+              this.playTone(this.midiToFreq(m), 'square', stepTime * 0.9, 0.022, t, null, true);
+              this.playTone(this.midiToFreq(m) * 1.004, 'triangle', stepTime * 0.9, 0.016, t, null, true);
+            }
+            if (a > 0) this.playTone(this.midiToFreq(a), 'sine', stepTime * 0.6, 0.014, t, null, true);
+            if (b > 0) this.playFM(this.midiToFreq(b), stepTime * 0.85, 0.045, t, 1.0, 60);
+          } else if (era === 'fm16') {
+            // メガドライブ／アーケードFM音源
+            if (m > 0) this.playFM(this.midiToFreq(m), stepTime * 0.95, 0.042, t, 2.0, 220, true);
+            if (a > 0) this.playFM(this.midiToFreq(a), stepTime * 0.55, 0.018, t, 3.0, 90, true);
+            if (b > 0) this.playFM(this.midiToFreq(b), stepTime * 0.88, 0.058, t, 1.0, 140);
+          } else if (era === 'snes16') {
+            if (m > 0) this.playSuperSaw(this.midiToFreq(m), stepTime * 1.05, 0.036, t, 3600, true);
+            if (b > 0) this.playFM(this.midiToFreq(b), stepTime * 0.85, 0.052, t, 1.0, 90);
+          } else if (era === 'synthwave') {
+            if (m > 0) this.playSuperSaw(this.midiToFreq(m), stepTime * 1.15, 0.042, t, 4200, true);
+            if (a > 0) this.playFM(this.midiToFreq(a), stepTime * 0.65, 0.02, t, 2.0, 120, true);
+            if (b > 0) {
+              this.playFM(this.midiToFreq(b), stepTime * 0.9, 0.055, t, 1.0, 150);
+              this.playTone(this.midiToFreq(b - 12), 'sine', stepTime * 0.9, 0.04, t);
+            }
+          } else if (era === 'boss_metal') {
+            // 激しいボス専用サイバーメタル
+            if (m > 0) {
+              this.playSuperSaw(this.midiToFreq(m), stepTime * 0.95, 0.044, t, 4800, true);
+              this.playFM(this.midiToFreq(m + 12), stepTime * 0.65, 0.018, t, 2.0, 180, true);
+            }
+            if (a > 0) this.playTone(this.midiToFreq(a), 'sawtooth', stepTime * 0.5, 0.014, t);
+            if (b > 0) this.playFM(this.midiToFreq(b), stepTime * 0.9, 0.068, t, 1.5, 220);
+          } else if (era === 'ending') {
+            if (m > 0) this.playFM(this.midiToFreq(m), stepTime * 1.8, 0.04, t, 3.0, 140, true);
+            if (a > 0) this.playTone(this.midiToFreq(a), 'sine', stepTime * 0.8, 0.014, t, null, true);
+            if (b > 0) this.playTone(this.midiToFreq(b), 'triangle', stepTime * 1.4, 0.04, t);
+          }
+
+          // ドラムトラック（時代に応じて豪華に進化）
+          if (era !== 'ending') {
+            const heavy = era === 'fm16' || era === 'synthwave' || era === 'boss_metal';
+            if (this.step % 4 === 0) {
+              this.playTone(heavy ? 135 : 110, 'triangle', 0.065, heavy ? 0.07 : 0.05, t, 34);
+            }
+            if (this.step % 8 === 4) {
+              this.playNoise(0.085, heavy ? 0.048 : 0.028, t, 1650);
+              if (heavy) this.playTone(190, 'triangle', 0.05, 0.035, t, 85);
+            } else if (this.step % 4 === 2) {
+              this.playNoise(0.04, 0.022, t, 2400);
+            } else if (this.step % 2 === 1) {
+              this.playNoise(0.018, heavy ? 0.016 : 0.01, t, 5400);
+            }
+            if (era === 'boss_metal' && this.step % 16 === 0) {
+              this.playNoise(0.22, 0.032, t, 4600); // クラッシュシンバル
+            }
           }
         }
         this.nextNoteTime += stepTime;
@@ -1026,6 +1248,45 @@
 
   function drawSpr(sprObj, x, y, w, h, isFlash = false) {
     ctx.drawImage(isFlash ? sprObj.flash : sprObj.norm, Math.floor(x), Math.floor(y), w, h);
+  }
+
+  // =========================================================================
+  // 3.5 高精細アートアセットローダー（透過PNG＋白被弾フラッシュ自動生成）
+  // =========================================================================
+  const ART = {};
+  const ART_MANIFEST = {
+    fighter: 'assets/fighter.png',
+    wingman: 'assets/wingman.png',
+    boss_galaga: 'assets/boss_galaga.png',
+    boss_fortress: 'assets/boss_fortress.png',
+    boss_dreadnought: 'assets/boss_dreadnought.png',
+    boss_mother: 'assets/boss_mother.png'
+  };
+
+  Object.entries(ART_MANIFEST).forEach(([key, src]) => {
+    const img = new Image();
+    img.onload = () => {
+      const fc = document.createElement('canvas');
+      fc.width = img.width;
+      fc.height = img.height;
+      const fg = fc.getContext('2d');
+      fg.drawImage(img, 0, 0);
+      fg.globalCompositeOperation = 'source-in';
+      fg.fillStyle = '#ffffff';
+      fg.fillRect(0, 0, fc.width, fc.height);
+      ART[key] = { norm: img, flash: fc, ready: true };
+    };
+    img.src = src;
+  });
+
+  function drawArt(key, x, y, w, h, isFlash = false) {
+    const a = ART[key];
+    if (!a || !a.ready) return false;
+    const prevSmooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(isFlash ? a.flash : a.norm, Math.floor(x), Math.floor(y), w, h);
+    ctx.imageSmoothingEnabled = prevSmooth;
+    return true;
   }
 
   // =========================================================================
@@ -3123,88 +3384,68 @@
     }
   }
 
-  // 専用デザイン：Phase 3 八角形重装甲要塞
+  // 専用デザイン：Phase 3 八角形重装甲要塞（高精細アート＋開閉シャッター＆破壊演出）
   function drawBosconianBase(base, sx, sy) {
     ctx.save();
     ctx.translate(Math.floor(sx), Math.floor(sy));
 
-    // 八角形メイン装甲
-    const drawOct = (r) => {
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = (Math.PI / 4) * i + Math.PI / 8;
-        const px = Math.cos(a) * r, py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-    };
+    const usedArt = drawArt('boss_fortress', -38, -38, 76, 76, base.hitFlash > 0);
+    if (!usedArt) {
+      const drawOct = (r) => {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI / 4) * i + Math.PI / 8;
+          const px = Math.cos(a) * r, py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      };
+      ctx.fillStyle = base.hitFlash > 0 ? '#ffffff' : '#2a3c70';
+      drawOct(28); ctx.fill();
+      ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2; ctx.stroke();
+    }
 
-    const g = ctx.createLinearGradient(-30, -30, 30, 30);
-    if (base.hitFlash > 0) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#ffffff'); }
-    else { g.addColorStop(0, '#5068a8'); g.addColorStop(0.5, '#2a3c70'); g.addColorStop(1, '#141d3d'); }
-    ctx.fillStyle = g;
-    drawOct(28);
-    ctx.fill();
-    ctx.strokeStyle = '#00f0ff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 内側装甲ライン＆エネルギーパイプ
-    ctx.strokeStyle = '#18244a';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-22, -22); ctx.lineTo(22, 22);
-    ctx.moveTo(22, -22); ctx.lineTo(-22, 22);
-    ctx.stroke();
-
-    // 4砲台（破壊後は黒焦げクレーター＋火花）
+    // 4砲台の被弾フラッシュ＆破壊後黒焦げクレーター＋火花
     for (const t of base.turrets) {
       if (t.alive) {
-        ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : '#3a4a78';
-        ctx.beginPath(); ctx.arc(t.ox, t.oy, 9, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#8ea2c8'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#ff2a6d';
-        ctx.beginPath(); ctx.arc(t.ox, t.oy, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffe600';
-        ctx.fillRect(t.ox - 1.5, t.oy - 1.5, 3, 3);
+        if (t.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath(); ctx.arc(t.ox, t.oy, 9, 0, Math.PI * 2); ctx.fill();
+        }
       } else {
-        ctx.fillStyle = '#0b0e1c';
-        ctx.beginPath(); ctx.arc(t.ox, t.oy, 7, 0, Math.PI * 2); ctx.fill();
-        if (Math.random() < 0.08) spawnParticles(base.wx + t.ox, base.wy + t.oy, 1, '#ff8800', '#ffe600', true);
+        ctx.fillStyle = 'rgba(8, 10, 20, 0.9)';
+        ctx.beginPath(); ctx.arc(t.ox, t.oy, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ff5522'; ctx.lineWidth = 1; ctx.stroke();
+        if (Math.random() < 0.1) spawnParticles(base.wx + t.ox, base.wy + t.oy, 1, '#ff8800', '#ffe600', true);
       }
     }
 
-    // 中央プラズマコア＆開閉シャッター
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const pulse = 8 + Math.sin(game.time * 10) * 2;
-    const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, pulse + 6);
-    cg.addColorStop(0, '#ffffff');
-    cg.addColorStop(0.45, base.shutterOpen ? '#ffe600' : '#0088aa');
-    cg.addColorStop(1, 'rgba(255, 136, 0, 0)');
-    ctx.fillStyle = cg;
-    ctx.beginPath(); ctx.arc(0, 0, pulse + 6, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    if (!base.shutterOpen) {
-      // 防護シャッター閉鎖中
-      ctx.fillStyle = '#5a6e9e';
-      ctx.fillRect(-10, -10, 20, 9);
-      ctx.fillRect(-10, 1, 20, 9);
-      ctx.strokeStyle = '#1b264a';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(-10, -10, 20, 20);
+    // 中央プラズマコア発光＆開閉シャッター
+    if (base.shutterOpen) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pulse = 10 + Math.sin(game.time * 12) * 3;
+      const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, pulse + 6);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.45, '#ffe600');
+      cg.addColorStop(1, 'rgba(0, 240, 255, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(0, 0, pulse + 6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     } else {
-      // 開いたシャッター羽
-      ctx.fillStyle = '#8ea2c8';
-      ctx.fillRect(-12, -14, 24, 3);
-      ctx.fillRect(-12, 11, 24, 3);
+      // 防護シャッター閉鎖中
+      ctx.fillStyle = 'rgba(54, 70, 112, 0.92)';
+      ctx.fillRect(-11, -11, 22, 10);
+      ctx.fillRect(-11, 1, 22, 10);
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-11, -11, 22, 22);
     }
 
     ctx.restore();
   }
 
-  // 専用デザイン：Phase 4 後方追撃戦艦（REAR DREADNOUGHT）
+  // 専用デザイン：Phase 4 後方追撃戦艦（高精細アート＋第2形態オーバードライブ演出）
   function drawRearDreadnought(rb) {
     ctx.save();
     ctx.translate(Math.floor(rb.x), Math.floor(rb.y));
@@ -3212,88 +3453,58 @@
     // 後部ツインスラスター炎（加算合成）
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const fLen = 18 + Math.sin(game.time * 40) * 6;
-    [-32, 32].forEach(ex => {
-      const fg = ctx.createLinearGradient(ex, 16, ex, 16 + fLen);
+    const fLen = 20 + Math.sin(game.time * 42) * 7;
+    [-19, 19].forEach(ex => {
+      const fg = ctx.createLinearGradient(ex, 48, ex, 48 + fLen);
       fg.addColorStop(0, '#ffffff');
-      fg.addColorStop(0.4, '#00f0ff');
+      fg.addColorStop(0.45, '#00f0ff');
       fg.addColorStop(1, 'rgba(0, 100, 255, 0)');
       ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.moveTo(ex - 9, 16); ctx.lineTo(ex + 9, 16); ctx.lineTo(ex, 16 + fLen);
+      ctx.moveTo(ex - 9, 48); ctx.lineTo(ex + 9, 48); ctx.lineTo(ex, 48 + fLen);
       ctx.closePath(); ctx.fill();
     });
     ctx.restore();
 
-    // 巨大戦艦の鋭角ウイング＆装甲シルエット
-    const hullGrad = ctx.createLinearGradient(-70, -28, 70, 24);
-    if (rb.hitFlash > 0) { hullGrad.addColorStop(0, '#ffffff'); hullGrad.addColorStop(1, '#ffffff'); }
-    else {
-      hullGrad.addColorStop(0, '#30144a');
-      hullGrad.addColorStop(0.5, '#682480');
-      hullGrad.addColorStop(1, '#2a0e3d');
+    const usedArt = drawArt('boss_dreadnought', -76, -68, 152, 146, rb.hitFlash > 0);
+    if (!usedArt) {
+      ctx.fillStyle = rb.hitFlash > 0 ? '#ffffff' : '#521e70';
+      ctx.fillRect(-62, -24, 124, 48);
+      ctx.strokeStyle = '#ff2a6d'; ctx.lineWidth = 2; ctx.strokeRect(-62, -24, 124, 48);
     }
-    ctx.fillStyle = hullGrad;
-    ctx.beginPath();
-    ctx.moveTo(0, -34);
-    ctx.lineTo(26, -24);
-    ctx.lineTo(74, -6);
-    ctx.lineTo(66, 22);
-    ctx.lineTo(24, 18);
-    ctx.lineTo(-24, 18);
-    ctx.lineTo(-66, 22);
-    ctx.lineTo(-74, -6);
-    ctx.lineTo(-26, -24);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = rb.phase2 ? '#ffe600' : '#ff2a6d';
-    ctx.lineWidth = 2;
-    ctx.stroke();
 
-    // 装甲パネルライン＆ハイライト
-    ctx.strokeStyle = 'rgba(255, 180, 230, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-24, -22); ctx.lineTo(-20, 16);
-    ctx.moveTo(24, -22); ctx.lineTo(20, 16);
-    ctx.moveTo(-58, 0); ctx.lineTo(58, 0);
-    ctx.stroke();
-
-    // 左右砲台
+    // 左右砲台の被弾＆破壊後クレーター
     for (const t of rb.turrets) {
       if (t.alive) {
-        ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : '#4a5a8a';
-        ctx.beginPath(); ctx.arc(t.ox, t.oy, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ff8800'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#ffe600';
-        ctx.fillRect(t.ox - 3, t.oy - 14, 6, 12);
+        if (t.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath(); ctx.arc(t.ox, t.oy, 13, 0, Math.PI * 2); ctx.fill();
+        }
       } else {
-        ctx.fillStyle = '#12081c';
-        ctx.beginPath(); ctx.arc(t.ox, t.oy, 9, 0, Math.PI * 2); ctx.fill();
-        if (Math.random() < 0.14) spawnParticles(rb.x + t.ox, rb.y + t.oy, 1, '#ff8800', '#ff2a6d', false);
+        ctx.fillStyle = 'rgba(12, 6, 18, 0.88)';
+        ctx.beginPath(); ctx.arc(t.ox, t.oy, 13, 0, Math.PI * 2); ctx.fill();
+        if (Math.random() < 0.18) spawnParticles(rb.x + t.ox, rb.y + t.oy, 1, '#ff8800', '#ff2a6d', false);
       }
     }
 
-    // 中央エネルギーコア（第2形態で赤熱発光）
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const coreCol = rb.phase2 ? '#ff2a6d' : '#00f0ff';
-    const cg = ctx.createRadialGradient(0, -8, 2, 0, -8, 22);
-    cg.addColorStop(0, '#ffffff');
-    cg.addColorStop(0.45, coreCol);
-    cg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = cg;
-    ctx.beginPath(); ctx.arc(0, -8, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(0, -8, 10, 0, Math.PI * 2); ctx.stroke();
+    // 第2形態（OVERDRIVE）：中央コア赤熱発光
+    if (rb.phase2) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pulse = 20 + Math.sin(game.time * 16) * 5;
+      const cg = ctx.createRadialGradient(0, -4, 2, 0, -4, pulse);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.45, '#ff2a6d');
+      cg.addColorStop(1, 'rgba(255, 42, 109, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(0, -4, pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
 
     ctx.restore();
   }
 
-  // 専用デザイン：Phase 6 暴走マザーコンピューター（生体機械要塞＋多層遮蔽板）
+  // 専用デザイン：Phase 6 暴走マザーコンピューター（高精細生体機械アート＋多層遮蔽板＋レーザー）
   function drawMotherComputer(m) {
     ctx.save();
     ctx.translate(Math.floor(m.x), Math.floor(m.y));
@@ -3302,82 +3513,55 @@
     if (m.laserWarn > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = Math.floor(game.time * 20) % 2 === 0 ? 'rgba(255, 42, 109, 0.7)' : 'rgba(255, 230, 0, 0.45)';
+      ctx.fillStyle = Math.floor(game.time * 20) % 2 === 0 ? 'rgba(255, 42, 109, 0.78)' : 'rgba(255, 230, 0, 0.5)';
       ctx.fillRect(-m.x, -2, m.x - 16, 4);
       ctx.restore();
     } else if (m.laserActive > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = '#ff2a6d';
-      ctx.fillRect(-m.x, -16, m.x - 12, 32);
+      ctx.fillRect(-m.x, -17, m.x - 14, 34);
       ctx.fillStyle = '#ff99cc';
-      ctx.fillRect(-m.x, -9, m.x - 12, 18);
+      ctx.fillRect(-m.x, -9, m.x - 14, 18);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-m.x, -4, m.x - 12, 8);
+      ctx.fillRect(-m.x, -4, m.x - 14, 8);
       ctx.restore();
     }
 
-    // 奥壁と繋がる巨大機械基部＆エネルギーケーブル
-    const bgGrad = ctx.createLinearGradient(-34, -90, 50, 90);
-    bgGrad.addColorStop(0, '#3a225c');
-    bgGrad.addColorStop(0.5, '#201038');
-    bgGrad.addColorStop(1, '#120822');
-    ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : bgGrad;
-    ctx.beginPath();
-    ctx.moveTo(64, -108);
-    ctx.lineTo(-10, -92);
-    ctx.lineTo(-30, -54);
-    ctx.lineTo(-22, 0);
-    ctx.lineTo(-30, 54);
-    ctx.lineTo(-10, 92);
-    ctx.lineTo(64, 108);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#ff2a6d';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 明滅するデータサーバーLED群
-    for (let i = 0; i < 6; i++) {
-      const ly = -76 + i * 28;
-      ctx.fillStyle = (Math.floor(game.time * 6 + i) % 2 === 0) ? '#00f0ff' : '#ff2a6d';
-      ctx.fillRect(14, ly, 10, 4);
-      ctx.fillStyle = '#ffe600';
-      ctx.fillRect(28, ly, 6, 4);
+    const usedArt = drawArt('boss_mother', -76, -84, 162, 168, m.hitFlash > 0);
+    if (!usedArt) {
+      ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : '#3a225c';
+      ctx.fillRect(-26, -70, 52, 140);
+      ctx.strokeStyle = '#ff2a6d'; ctx.lineWidth = 2; ctx.strokeRect(-26, -70, 52, 140);
     }
 
-    // 上下アーム砲台
+    // 上下アーム砲台の被弾＆破壊後火花
     for (const t of m.turrets) {
       if (t.alive) {
-        ctx.fillStyle = t.hitFlash > 0 ? '#ffffff' : '#4a5a8a';
-        ctx.fillRect(t.ox - 12, t.oy - 10, 24, 20);
-        ctx.strokeStyle = '#ff8800';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(t.ox - 12, t.oy - 10, 24, 20);
-        ctx.fillStyle = '#ffe600';
-        ctx.fillRect(t.ox - 16, t.oy - 3, 8, 6);
+        if (t.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.fillRect(t.ox - 14, t.oy - 10, 28, 20);
+        }
       } else {
-        ctx.fillStyle = '#0e071a';
-        ctx.fillRect(t.ox - 10, t.oy - 8, 20, 16);
-        if (Math.random() < 0.14) spawnParticles(m.x + t.ox, m.y + t.oy, 1, '#ff8800', '#ffe600', false);
+        ctx.fillStyle = 'rgba(10, 5, 18, 0.85)';
+        ctx.beginPath(); ctx.arc(t.ox, t.oy, 13, 0, Math.PI * 2); ctx.fill();
+        if (Math.random() < 0.18) spawnParticles(m.x + t.ox, m.y + t.oy, 1, '#ff8800', '#ffe600', false);
       }
     }
 
-    // 中央ガラスドーム＆脈動するブレインコア
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const pulse = 24 + Math.sin(game.time * 9) * 4;
-    const cg = ctx.createRadialGradient(-4, 0, 3, -4, 0, pulse);
-    cg.addColorStop(0, '#ffffff');
-    cg.addColorStop(0.4, m.barrierHp > 0 ? '#00f0ff' : '#ff2a6d');
-    cg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = cg;
-    ctx.beginPath(); ctx.arc(-4, 0, pulse, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    ctx.strokeStyle = '#d8e8ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(-4, 0, 20, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+    // 遮蔽板破壊後はブレインコアが赤熱発光
+    if (m.barrierHp <= 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pulse = 22 + Math.sin(game.time * 12) * 5;
+      const cg = ctx.createRadialGradient(-16, 0, 2, -16, 0, pulse);
+      cg.addColorStop(0, 'rgba(255,255,255,0.85)');
+      cg.addColorStop(0.5, 'rgba(255, 42, 109, 0.65)');
+      cg.addColorStop(1, 'rgba(255, 42, 109, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(-16, 0, pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
 
     // 多層エネルギー遮蔽板（破壊進行で青→黄→赤）
     if (m.barrierHp > 0) {
@@ -3387,9 +3571,9 @@
       ctx.globalCompositeOperation = 'lighter';
       for (let layer = 0; layer < 3; layer++) {
         if (ratio < (2 - layer) * 0.33) continue;
-        const bx = -32 - layer * 6;
+        const bx = -42 - layer * 6;
         ctx.fillStyle = bCol;
-        ctx.fillRect(bx, -36 + layer * 4, 3, 72 - layer * 8);
+        ctx.fillRect(bx, -38 + layer * 4, 3, 76 - layer * 8);
       }
       ctx.restore();
     }
@@ -3418,7 +3602,7 @@
     const sp = game.storyPhase;
     const data = STORY_DATA[sp];
 
-    // 上部イラスト演出
+    // 上部イラスト演出（P1はレトロドット絵、P2〜6は高精細アートへ進化！）
     ctx.save();
     ctx.translate(W / 2, 175);
     const bob = Math.sin(game.time * 3) * 7;
@@ -3429,24 +3613,31 @@
     } else if (sp === 2 || sp === 4) {
       ctx.fillStyle = sp === 4 ? 'rgba(255,42,109,0.28)' : 'rgba(0,240,255,0.28)';
       for (let i = -3; i <= 3; i++) ctx.fillRect(i * 42, -75, 2, 150);
-      drawSpr(SPR.fighter, -26, bob - 22, 52, 46);
+      if (sp === 4) drawArt('boss_dreadnought', -54, -82 - bob * 0.4, 108, 104);
+      if (!drawArt('fighter', -36, bob - 28 + (sp === 4 ? 24 : 0), 72, 70)) {
+        drawSpr(SPR.fighter, -26, bob - 22, 52, 46);
+      }
     } else if (sp === 3) {
-      drawBosconianBase({ wx: 0, wy: 0, hitFlash: 0, shutterOpen: true, turrets: [{ ox: -22, oy: -22, alive: true }, { ox: 22, oy: -22, alive: true }, { ox: -22, oy: 22, alive: true }, { ox: 22, oy: 22, alive: true }] }, 28, 0);
-      drawSpr(SPR.fighter, -86, bob - 16, 36, 32);
+      if (!drawArt('boss_fortress', -14, -46, 92, 92)) {
+        drawBosconianBase({ wx: 0, wy: 0, hitFlash: 0, shutterOpen: true, turrets: [] }, 28, 0);
+      }
+      if (!drawArt('fighter', -100, bob - 24, 52, 50)) drawSpr(SPR.fighter, -86, bob - 16, 36, 32);
     } else if (sp === 5) {
-      drawSpr(SPR.galagaBoss, -28, -68, 56, 34);
-      ctx.fillStyle = 'rgba(0,240,255,0.24)';
-      ctx.fillRect(-20, -32, 40, 48);
-      drawSpr(SPR.wingman, -18, -14 + bob * 0.5, 36, 32);
+      if (!drawArt('boss_galaga', -44, -84, 88, 74)) drawSpr(SPR.galagaBoss, -28, -68, 56, 34);
+      ctx.fillStyle = 'rgba(0,240,255,0.22)';
+      ctx.fillRect(-20, -24, 40, 56);
+      if (!drawArt('wingman', -24, -6 + bob * 0.5, 48, 46)) drawSpr(SPR.wingman, -18, -14 + bob * 0.5, 36, 32);
     } else if (sp === 6) {
+      drawArt('boss_mother', 4, -68, 128, 126);
       ctx.save();
+      ctx.translate(-56, bob);
       ctx.rotate(Math.PI / 2);
-      drawSpr(SPR.fighter, -22, 10, 44, 38);
-      drawSpr(SPR.wingman, -22, 60, 38, 34);
+      if (!drawArt('fighter', -24, -22, 48, 46)) drawSpr(SPR.fighter, -22, 10, 44, 38);
+      if (!drawArt('wingman', -20, 32, 40, 38)) drawSpr(SPR.wingman, -22, 60, 38, 34);
       ctx.restore();
     } else {
-      drawSpr(SPR.fighter, -46, bob - 16, 38, 34);
-      drawSpr(SPR.wingman, 8, bob - 16, 38, 34);
+      if (!drawArt('fighter', -62, bob - 26, 56, 54)) drawSpr(SPR.fighter, -46, bob - 16, 38, 34);
+      if (!drawArt('wingman', 8, bob - 26, 56, 54)) drawSpr(SPR.wingman, 8, bob - 16, 38, 34);
     }
     ctx.restore();
 
@@ -3706,7 +3897,7 @@
         ctx.save();
         ctx.translate(W / 2, HUD_H + (H - HUD_H) / 2);
         ctx.rotate(p.angle + Math.PI / 2);
-        drawSpr(SPR.fighter, -11, -10, 22, 20);
+        if (!drawArt('fighter', -15, -15, 30, 30)) drawSpr(SPR.fighter, -11, -10, 22, 20);
         ctx.restore();
       }
 
@@ -3758,14 +3949,14 @@
       ctx.save();
       ctx.translate(Math.floor(optPos.x), Math.floor(optPos.y));
       ctx.rotate(Math.PI / 2);
-      drawSpr(SPR.wingman, -10, -9, 20, 18);
+      if (!drawArt('wingman', -13, -13, 26, 26)) drawSpr(SPR.wingman, -10, -9, 20, 18);
       ctx.restore();
 
       if (p.invTimer <= 0 || Math.floor(game.time * 16) % 2 === 0) {
         ctx.save();
         ctx.translate(Math.floor(p.x), Math.floor(p.y));
         ctx.rotate(Math.PI / 2);
-        drawSpr(SPR.fighter, -11, -10, 22, 20);
+        if (!drawArt('fighter', -15, -15, 30, 30)) drawSpr(SPR.fighter, -11, -10, 22, 20);
         ctx.restore();
       }
     } else {
@@ -3819,9 +4010,11 @@
               ctx.stroke();
             }
             ctx.restore();
-            drawSpr(SPR.wingman, e.x - 10, e.y + 18, 20, 18);
+            if (!drawArt('wingman', e.x - 13, e.y + 18, 26, 26)) drawSpr(SPR.wingman, e.x - 10, e.y + 18, 20, 18);
           }
-          drawSpr(SPR.galagaBoss, e.x - 14, e.y - 10, 28, 20, e.hitFlash > 0);
+          if (!drawArt('boss_galaga', e.x - 24, e.y - 20, 48, 42, e.hitFlash > 0)) {
+            drawSpr(SPR.galagaBoss, e.x - 14, e.y - 10, 28, 20, e.hitFlash > 0);
+          }
         } else {
           const sp = e.type === 'enemyGreen' ? SPR.enemyGreen : (e.type === 'enemyRaider' ? SPR.enemyRaider : SPR.enemyRed);
           drawSpr(sp, e.x - 10, e.y - 8, 20, 16, e.hitFlash > 0);
@@ -3829,17 +4022,21 @@
       }
 
       if (game.rearBoss && !game.rearBoss.dead) drawRearDreadnought(game.rearBoss);
-      if (game.wingmanRescue) drawSpr(SPR.wingman, game.wingmanRescue.x - 10, game.wingmanRescue.y - 9, 20, 18);
+      if (game.wingmanRescue) {
+        if (!drawArt('wingman', game.wingmanRescue.x - 14, game.wingmanRescue.y - 14, 28, 28)) {
+          drawSpr(SPR.wingman, game.wingmanRescue.x - 10, game.wingmanRescue.y - 9, 20, 18);
+        }
+      }
 
       if (p.invTimer <= 0 || Math.floor(game.time * 16) % 2 === 0) {
         ctx.save();
         ctx.translate(Math.floor(p.x), Math.floor(p.y));
         ctx.scale(1 - Math.abs(p.bank) * 0.14, 1);
         if (game.phase === 5 && game.dualFighter) {
-          drawSpr(SPR.fighter, -20, -10, 20, 18);
-          drawSpr(SPR.wingman, 1, -10, 20, 18);
+          if (!drawArt('fighter', -24, -14, 24, 24)) drawSpr(SPR.fighter, -20, -10, 20, 18);
+          if (!drawArt('wingman', 0, -14, 24, 24)) drawSpr(SPR.wingman, 1, -10, 20, 18);
         } else {
-          drawSpr(SPR.fighter, -11, -10, 22, 20);
+          if (!drawArt('fighter', -15, -15, 30, 30)) drawSpr(SPR.fighter, -11, -10, 22, 20);
         }
         ctx.restore();
       }
