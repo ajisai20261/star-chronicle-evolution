@@ -277,48 +277,44 @@
   .phase-select-label {
     font-size: 8px;
     color: #9eb4e6;
-    margin: 2px 0 6px;
+    margin: 4px 0 6px;
+    text-shadow: 1px 1px 0 #000;
   }
-  .phase-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+  .phase-select-row {
+    display: flex;
     gap: 6px;
     width: 92%;
     max-width: 288px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
-  .phase-btn {
-    position: relative;
+  .phase-select {
+    flex: 1;
+    min-width: 0;
     font-family: 'Press Start 2P', 'DotGothic16', monospace;
-    font-size: 8px;
-    line-height: 1.35;
-    padding: 8px 4px 6px;
-    background: linear-gradient(180deg, #1b2854 0%, #0e1633 100%);
-    color: #d6e4ff;
+    font-size: 9px;
+    padding: 9px 8px;
+    background: rgba(14, 22, 51, 0.92);
+    color: #eaf2ff;
     border: 1.5px solid #3f58a6;
     border-radius: 6px;
     cursor: pointer;
-    text-shadow: 1px 1px 0 #000;
+    outline: none;
   }
-  .phase-btn:hover { border-color: var(--cyan); color: #fff; }
-  .phase-btn:active { transform: translateY(1px); }
-  .phase-btn span { display: block; font-family: 'DotGothic16', monospace; font-size: 11px; color: var(--yellow); margin-top: 2px; }
-  .rank-tag {
-    position: absolute;
-    top: -5px;
-    right: -4px;
+  .phase-select:focus, .phase-select:hover { border-color: var(--cyan); }
+  .phase-go-btn {
     font-family: 'Press Start 2P', monospace;
-    font-size: 7px;
-    padding: 2px 4px;
-    border-radius: 4px;
-    background: #ffe600;
-    color: #000;
-    text-shadow: none;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    font-size: 8.5px;
+    padding: 0 12px;
+    background: linear-gradient(180deg, #0088a8 0%, #004c63 100%);
+    color: #fff;
+    border: 1.5px solid var(--cyan);
+    border-radius: 6px;
+    cursor: pointer;
+    text-shadow: 1px 1px 0 #000;
+    flex-shrink: 0;
   }
-  .rank-tag.S { background: #ffe600; color: #000; }
-  .rank-tag.A { background: #00f0ff; color: #000; }
-  .rank-tag.B { background: #22ff66; color: #000; }
+  .phase-go-btn:hover { filter: brightness(1.16); }
+  .phase-go-btn:active { transform: translateY(1px); }
 
   .guide-box {
     font-family: 'DotGothic16', monospace;
@@ -392,15 +388,9 @@
       <button id="btnStoryStart" class="btn-primary">STORY START</button>
 
       <div class="phase-select-label">- PHASE SELECT -</div>
-      <div class="phase-grid">
-        <button class="phase-btn" data-phase="1">P1<span>インベーダー</span></button>
-        <button class="phase-btn" data-phase="2">P2<span>ザナック</span></button>
-        <button class="phase-btn" data-phase="3">P3<span>ボスコニアン</span></button>
-        <button class="phase-btn" data-phase="4">P4<span>後方追撃</span></button>
-        <button class="phase-btn" data-phase="5">P5<span>ギャラガ</span></button>
-        <button class="phase-btn" data-phase="6">P6<span>ゼビウス</span></button>
-        <button class="phase-btn" data-phase="7" style="grid-column: span 3;">P7<span>最終決戦 · マザーコンピューター</span></button>
-        <button id="btnSecretP8" class="phase-btn hidden" data-phase="8" style="grid-column: span 3; border-color:#ff2a6d; background:linear-gradient(180deg,#591230,#260714);">P8 [SECRET]<span>最終魚型母艦 · KING FOSSIL</span></button>
+      <div class="phase-select-row">
+        <select id="phaseSelect" class="phase-select" aria-label="Phase Select"></select>
+        <button id="btnPhaseGo" class="phase-go-btn">GO</button>
       </div>
 
       <div class="guide-box">
@@ -505,7 +495,8 @@
 
   const cabinetEl = document.querySelector('.cabinet');
   const screenWrapEl = document.querySelector('.screen-wrap');
-  const btnSecretP8 = document.getElementById('btnSecretP8');
+  const phaseSelect = document.getElementById('phaseSelect');
+  const btnPhaseGo = document.getElementById('btnPhaseGo');
 
   function setWideMode(isWide) {
     const targetW = isWide ? 720 : 360;
@@ -547,21 +538,35 @@
   const btnPauseRetry = document.getElementById('btnPauseRetry');
   const btnPauseTitle = document.getElementById('btnPauseTitle');
 
+  const PHASE_NAMES = {
+    1: 'ORBITAL DEFENSE',
+    2: 'ZANAC WARP',
+    3: 'FRONTIER FORTRESS',
+    4: 'WARP PURSUIT',
+    5: 'RESCUE WINGMAN',
+    6: 'SURFACE RECON',
+    7: 'FINAL ASSAULT',
+    8: 'SECRET: KING FOSSIL'
+  };
+
   function refreshTitleMeta() {
     hiScoreBar.textContent = `HI-SCORE ${String(saveData.hiScore).padStart(7, '0')}`;
-    if (btnSecretP8) btnSecretP8.classList.toggle('hidden', !saveData.secretUnlocked);
-    document.querySelectorAll('.phase-btn').forEach(btn => {
-      const ph = btn.dataset.phase;
-      const old = btn.querySelector('.rank-tag');
-      if (old) old.remove();
-      const r = saveData.ranks[ph];
-      if (r) {
-        const tag = document.createElement('div');
-        tag.className = `rank-tag ${r}`;
-        tag.textContent = r;
-        btn.appendChild(tag);
-      }
-    });
+    if (!phaseSelect) return;
+    const prevVal = phaseSelect.value || '1';
+    phaseSelect.innerHTML = '';
+    const maxP = saveData.secretUnlocked ? 8 : 7;
+    for (let i = 1; i <= maxP; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      const r = saveData.ranks[String(i)];
+      // ネタバレ防止：P1とクリア済みフェーズのみ名称表示、未クリアは ??? 表記
+      const showName = i === 1 || !!r || (i === 8 && saveData.secretUnlocked);
+      const label = showName ? PHASE_NAMES[i] : '???';
+      const rankTxt = r ? ` [${r}]` : '';
+      opt.textContent = `PHASE ${i} - ${label}${rankTxt}`;
+      phaseSelect.appendChild(opt);
+    }
+    if (Number(prevVal) <= maxP) phaseSelect.value = prevVal;
   }
   refreshTitleMeta();
 
@@ -575,6 +580,7 @@
       sfx.init();
       sfx.seWarning();
       refreshTitleMeta();
+      if (phaseSelect) phaseSelect.value = '8';
     }
   });
 
@@ -1875,17 +1881,22 @@
         targetX: W - 158,
         y: HUD_H + (H - HUD_H) / 2,
         baseY: HUD_H + (H - HUD_H) / 2,
-        hp: 165,
-        maxHp: 165,
+        hp: 340,
+        maxHp: 340,
+        phase2: false,
         hitFlash: 0,
         jawOpen: 0,
-        fireTimer: 1.4,
-        beamTimer: 4.0,
+        fireTimer: 1.3,
+        torpedoTimer: 2.8,
+        beamTimer: 4.5,
         beamWarn: 0,
         beamActive: 0,
+        chargeState: 'none', // 'none' | 'warn' | 'dash' | 'return'
+        chargeTimer: 8.5,
+        chargeY: HUD_H + (H - HUD_H) / 2,
         parts: [
-          { name: 'dorsal', ox: -10, oy: -66, hp: 32, alive: true, hitFlash: 0 },
-          { name: 'pectoral', ox: -22, oy: 56, hp: 32, alive: true, hitFlash: 0 }
+          { name: 'dorsal', ox: -10, oy: -66, hp: 65, alive: true, hitFlash: 0 },
+          { name: 'pectoral', ox: -22, oy: 56, hp: 65, alive: true, hitFlash: 0 }
         ],
         dead: false
       };
@@ -2108,9 +2119,9 @@
   btnPlayAgain.addEventListener('click', () => startSession(1));
   btnEndTitle.addEventListener('click', backToTitle);
 
-  document.querySelectorAll('.phase-btn').forEach(btn => {
-    btn.addEventListener('click', () => startSession(Number(btn.dataset.phase)));
-  });
+  if (btnPhaseGo && phaseSelect) {
+    btnPhaseGo.addEventListener('click', () => startSession(Number(phaseSelect.value) || 1));
+  }
 
   // =========================================================================
   // 8. 共通ヘルパー（コンボ・グレイズ・多段階爆発・ボス誘爆・リザルト）
@@ -3887,79 +3898,163 @@
       if (d.hitFlash > 0) d.hitFlash -= dt;
       for (const pt of d.parts) if (pt.hitFlash > 0) pt.hitFlash -= dt;
 
-      if (d.x > d.targetX) {
+      // HP半分以下で第2形態 OVERDRIVE 発動！
+      if (!d.phase2 && d.hp <= d.maxHp * 0.5) {
+        d.phase2 = true;
+        game.bannerText = 'KING FOSSIL OVERDRIVE!!';
+        game.bannerColor = '#ff2a6d';
+        game.bannerTimer = 2.0;
+        sfx.seWarning();
+        spawnRing(d.x, d.y, 18, 170, '#ff2a6d', 0.45, false);
+        game.shake = 12;
+      }
+
+      if (d.x > d.targetX && d.chargeState === 'none') {
         d.x -= 95 * dt;
       } else {
-        // 巨大な魚が宇宙を泳ぐようなうねり移動
-        d.y = d.baseY + Math.sin(game.phaseTime * 1.45) * 52;
-        d.x = d.targetX + Math.cos(game.phaseTime * 0.9) * 28;
+        // 噛みつき突進（バイトチャージ）シーケンス
+        if (d.chargeState === 'none') {
+          d.y = d.baseY + Math.sin(game.phaseTime * (d.phase2 ? 1.9 : 1.45)) * 54;
+          d.x = d.targetX + Math.cos(game.phaseTime * 0.9) * 28;
+          d.chargeTimer -= dt;
+          if (d.chargeTimer <= 0 && d.beamWarn <= 0 && d.beamActive <= 0) {
+            d.chargeState = 'warn';
+            d.chargeTimer = 0.95;
+            d.chargeY = Math.max(HUD_H + 64, Math.min(H - 64, p.y));
+            sfx.seWarning();
+            game.popups.push({ x: d.x - 80, y: d.y - 48, text: 'BITE CHARGE!!', color: '#ff2a6d', life: 0.9 });
+          }
+        } else if (d.chargeState === 'warn') {
+          d.y += (d.chargeY - d.y) * Math.min(1, dt * 6);
+          d.jawOpen = Math.min(1, d.jawOpen + dt * 3);
+          d.chargeTimer -= dt;
+          if (d.chargeTimer <= 0) {
+            d.chargeState = 'dash';
+            sfx.seBurst();
+            game.shake = 7;
+          }
+        } else if (d.chargeState === 'dash') {
+          d.x -= (d.phase2 ? 620 : 520) * dt;
+          // 突進中に背後へ鱗弾を撒く
+          if (Math.random() < 12 * dt) {
+            fireEnemyBullet(d.x + 20, d.y + (Math.random() - 0.5) * 60, -80, (Math.random() - 0.5) * 140, false, '#ffe600');
+          }
+          if (d.x <= 180) d.chargeState = 'return';
+        } else if (d.chargeState === 'return') {
+          d.x += 260 * dt;
+          if (d.x >= d.targetX) {
+            d.x = d.targetX;
+            d.chargeState = 'none';
+            d.chargeTimer = d.phase2 ? 7.2 : 10.0;
+          }
+        }
 
-        d.fireTimer -= dt;
-        if (d.fireTimer <= 0) {
-          d.fireTimer = 1.05 / game.cfg.fireRateMul;
+        // 通常攻撃（突進中でないとき）
+        if (d.chargeState === 'none') {
           const dorsal = d.parts[0];
           const pectoral = d.parts[1];
-          // 背びれ健在：追尾弾＆上方3way
-          if (dorsal.alive) {
-            const dx = d.x + dorsal.ox, dy = d.y + dorsal.oy;
-            const ang = Math.atan2(p.y - dy, p.x - dx);
-            fireEnemyBullet(dx, dy, Math.cos(ang) * 180, Math.sin(ang) * 180, false, '#ffe600');
-            if (game.cfg.extraSpread) {
-              fireEnemyBullet(dx, dy, Math.cos(ang - 0.2) * 165, Math.sin(ang - 0.2) * 165, false, '#ff8800');
-              fireEnemyBullet(dx, dy, Math.cos(ang + 0.2) * 165, Math.sin(ang + 0.2) * 165, false, '#ff8800');
+
+          // 1. 背びれ健在：撃ち落とせる追尾メカ魚雷（バイオフィッシュ）
+          d.torpedoTimer -= dt;
+          if (dorsal.alive && d.torpedoTimer <= 0) {
+            d.torpedoTimer = (d.phase2 ? 2.2 : 3.1) / game.cfg.fireRateMul;
+            const cnt = d.phase2 ? 3 : 2;
+            for (let k = 0; k < cnt; k++) {
+              game.enemies.push({
+                type: 'torpedo',
+                x: d.x + dorsal.ox - 10,
+                y: d.y + dorsal.oy - 8 + k * 14,
+                vx: -145 - k * 25,
+                vy: (k - (cnt - 1) / 2) * 75,
+                hp: 2.5, hitFlash: 0, score: 450, life: 5.5, dead: false
+              });
             }
           }
-          // 胸びれ健在：扇状鱗弾
-          if (pectoral.alive) {
-            const px = d.x + pectoral.ox, py = d.y + pectoral.oy;
-            [-0.45, -0.22, 0, 0.22, 0.45].forEach(da => {
-              const ang = Math.PI + da;
-              fireEnemyBullet(px, py, Math.cos(ang) * 155, Math.sin(ang) * 155, false, '#00f0ff');
-            });
-          }
-          // 口コアから拡散弾
-          const mx = d.x - 86, my = d.y + 4;
-          const ma = Math.atan2(p.y - my, p.x - mx);
-          [-0.2, 0, 0.2].forEach(da => {
-            fireEnemyBullet(mx, my, Math.cos(ma + da) * 175, Math.sin(ma + da) * 175, false, '#ff2a6d');
-          });
-        }
 
-        // 口からの極太ウェーブレーザー
-        d.beamTimer -= dt;
-        if (d.beamTimer <= 0 && d.beamWarn <= 0 && d.beamActive <= 0) {
-          d.beamWarn = 1.15;
-          sfx.seWarning();
-        }
-        if (d.beamWarn > 0) {
-          d.beamWarn -= dt;
-          d.jawOpen = Math.min(1, d.jawOpen + dt * 3);
-          if (Math.random() < 0.7) {
-            const a = Math.random() * Math.PI * 2;
-            game.particles.push({
-              x: d.x - 92 + Math.cos(a) * 38, y: d.y + 4 + Math.sin(a) * 38,
-              vx: -Math.cos(a) * 130, vy: -Math.sin(a) * 130,
-              life: 0.26, size: 2, color: '#00f0ff', isWorld: false
+          // 2. 胸びれ＆口コア：うねる鱗ウェーブ弾＆拡散弾
+          d.fireTimer -= dt;
+          if (d.fireTimer <= 0) {
+            d.fireTimer = (d.phase2 ? 0.85 : 1.15) / game.cfg.fireRateMul;
+            if (pectoral.alive) {
+              const px = d.x + pectoral.ox, py = d.y + pectoral.oy;
+              const spread = d.phase2 ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.35, 0, 0.35];
+              spread.forEach((da, idx) => {
+                const ang = Math.PI + da;
+                const active = game.eBullets.reduce((n, b) => n + (b.dead ? 0 : 1), 0);
+                if (active < game.cfg.bulletCap) {
+                  game.eBullets.push({
+                    x: px, y: py,
+                    vx: Math.cos(ang) * 165 * game.cfg.bulletSpdMul,
+                    vy: Math.sin(ang) * 165 * game.cfg.bulletSpdMul,
+                    wave: true, wavePhase: idx * 1.1, waveAmp: 120,
+                    isWorld: false, col: '#00f0ff', grazed: false, life: 5.5, dead: false
+                  });
+                }
+              });
+            }
+            const mx = d.x - 95, my = d.y + 4;
+            const ma = Math.atan2(p.y - my, p.x - mx);
+            const mSpread = d.phase2 ? [-0.28, -0.14, 0, 0.14, 0.28] : [-0.2, 0, 0.2];
+            mSpread.forEach(da => {
+              fireEnemyBullet(mx, my, Math.cos(ma + da) * 175, Math.sin(ma + da) * 175, false, '#ff2a6d');
             });
           }
-          if (d.beamWarn <= 0) { d.beamActive = 1.0; sfx.seLaser(); game.shake = 8; }
-        } else if (d.beamActive > 0) {
-          d.beamActive -= dt;
-          if (Math.abs(p.y - (d.y + 4)) < 19 && p.x < d.x - 82) hitPlayer();
-          if (d.beamActive <= 0) d.beamTimer = 3.6;
-        } else {
-          d.jawOpen = Math.max(0, d.jawOpen - dt * 2.5);
+
+          // 3. 口からの極太サイバーウェーブレーザー
+          d.beamTimer -= dt;
+          if (d.beamTimer <= 0 && d.beamWarn <= 0 && d.beamActive <= 0) {
+            d.beamWarn = 1.15;
+            sfx.seWarning();
+          }
+          if (d.beamWarn > 0) {
+            d.beamWarn -= dt;
+            d.jawOpen = Math.min(1, d.jawOpen + dt * 3);
+            if (Math.random() < 0.7) {
+              const a = Math.random() * Math.PI * 2;
+              game.particles.push({
+                x: d.x - 102 + Math.cos(a) * 40, y: d.y + 4 + Math.sin(a) * 40,
+                vx: -Math.cos(a) * 135, vy: -Math.sin(a) * 135,
+                life: 0.26, size: 2, color: '#00f0ff', isWorld: false
+              });
+            }
+            if (d.beamWarn <= 0) { d.beamActive = 1.05; sfx.seLaser(); game.shake = 8; }
+          } else if (d.beamActive > 0) {
+            d.beamActive -= dt;
+            if (Math.abs(p.y - (d.y + 4)) < 19 && p.x < d.x - 86) hitPlayer();
+            if (d.beamActive <= 0) d.beamTimer = d.phase2 ? 3.2 : 4.2;
+          } else {
+            d.jawOpen = Math.max(0, d.jawOpen - dt * 2.5);
+          }
         }
       }
 
-      // 本体接触判定
-      if (Math.abs(p.x - d.x) < 88 && Math.abs(p.y - d.y) < 42) hitPlayer();
+      if (Math.abs(p.x - d.x) < 92 && Math.abs(p.y - d.y) < 42) hitPlayer();
+    }
+
+    // 追尾メカ魚雷（撃ち落とせる！）の更新
+    for (const e of game.enemies) {
+      if (e.dead) continue;
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      e.life -= dt;
+      const ang = Math.atan2(p.y - e.y, p.x - e.x);
+      e.vx += Math.cos(ang) * 240 * dt;
+      e.vy += Math.sin(ang) * 240 * dt;
+      const sp = Math.hypot(e.vx, e.vy);
+      if (sp > 210) { e.vx = (e.vx / sp) * 210; e.vy = (e.vy / sp) * 210; }
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      if (Math.abs(e.x - p.x) < 12 && Math.abs(e.y - p.y) < 10) {
+        e.dead = true;
+        spawnExplosion(e.x, e.y, false, false);
+        hitPlayer();
+      }
+      if (e.life <= 0 || e.x < -30 || e.x > W + 30) e.dead = true;
     }
 
     // 自機弾＆ホーミング弾更新
     for (const b of game.bullets) {
       if (b.kind === '3' && d && !d.dead) {
-        const a = Math.atan2(d.y - b.y, (d.x - 75) - b.x);
+        const a = Math.atan2(d.y - b.y, (d.x - 85) - b.x);
         b.vx += Math.cos(a) * 1400 * dt;
         b.vy += Math.sin(a) * 1400 * dt;
         const sp = Math.hypot(b.vx, b.vy);
@@ -3969,36 +4064,52 @@
       b.y += b.vy * dt;
       if (b.x > W + 24 || b.x < -24 || b.y < HUD_H - 16 || b.y > H + 16) { b.dead = true; continue; }
 
+      // 追尾メカ魚雷への迎撃判定
+      for (const e of game.enemies) {
+        if (!e.dead && Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 12) {
+          b.dead = true; e.hp -= b.dmg; e.hitFlash = 0.08;
+          if (e.hp <= 0) {
+            e.dead = true;
+            sfx.seExplode(false);
+            spawnExplosion(e.x, e.y, false, false);
+            addScore(e.score, e.x, e.y, '#ffe600', false, true);
+            p.burstEnergy = Math.min(100, p.burstEnergy + 5);
+          } else sfx.seHit();
+          break;
+        }
+      }
+      if (b.dead) continue;
+
       if (d && !d.dead) {
         let hit = false;
         for (const pt of d.parts) {
           if (!pt.alive) continue;
           const tx = d.x + pt.ox, ty = d.y + pt.oy;
-          if (Math.abs(b.x - tx) < 28 && Math.abs(b.y - ty) < 22) {
+          if (Math.abs(b.x - tx) < 30 && Math.abs(b.y - ty) < 24) {
             pt.hp -= b.dmg; pt.hitFlash = 0.08; hit = true;
             if (pt.hp <= 0) {
               pt.alive = false;
               sfx.seExplode(true);
               spawnExplosion(tx, ty, true, false);
-              addScore(4000, tx, ty, '#ffe600', false, true);
+              addScore(5000, tx, ty, '#ffe600', false, true);
               game.popups.push({ x: tx, y: ty - 16, text: 'PART DESTROYED!', color: '#00f0ff', life: 1.0 });
             } else sfx.seArmorClank();
             break;
           }
         }
         // 口コア（最大弱点）＆本体
-        if (!hit && Math.abs(b.x - (d.x - 72)) < 36 && Math.abs(b.y - d.y) < 36) {
-          d.hp -= b.dmg * 1.15; d.hitFlash = 0.07; hit = true;
+        if (!hit && Math.abs(b.x - (d.x - 82)) < 40 && Math.abs(b.y - d.y) < 38) {
+          d.hp -= b.dmg * 1.1; d.hitFlash = 0.07; hit = true;
           sfx.seHit();
-        } else if (!hit && Math.abs(b.x - d.x) < 95 && Math.abs(b.y - d.y) < 42) {
-          d.hp -= b.dmg * 0.45; d.hitFlash = 0.05; hit = true;
+        } else if (!hit && Math.abs(b.x - d.x) < 105 && Math.abs(b.y - d.y) < 44) {
+          d.hp -= b.dmg * 0.4; d.hitFlash = 0.05; hit = true;
           sfx.seArmorClank();
         }
         if (hit) {
           b.dead = true;
           if (d.hp <= 0) {
             d.dead = true;
-            startBossDeathSequence(d.x, d.y, 25000, 110);
+            startBossDeathSequence(d.x, d.y, 30000, 115);
             return;
           }
         }
@@ -4007,7 +4118,12 @@
 
     for (const eb of game.eBullets) {
       eb.x += eb.vx * dt;
-      eb.y += eb.vy * dt;
+      if (eb.wave) {
+        eb.wavePhase += dt * 7.5;
+        eb.y += (eb.vy + Math.sin(eb.wavePhase) * eb.waveAmp) * dt;
+      } else {
+        eb.y += eb.vy * dt;
+      }
       checkGraze(eb, p.x, p.y, false);
       if (Math.abs(eb.x - p.x) < 6 && Math.abs(eb.y - p.y) < 6) {
         eb.dead = true;
@@ -5105,7 +5221,50 @@
       }
     } else if (game.phase === 8) {
       // 隠しPhase 8: ダライアス風ウルトラワイド最終戦描画
-      if (game.darius && !game.darius.dead) drawDariusBoss(game.darius);
+      if (game.darius && !game.darius.dead) {
+        // 噛みつき突進の赤い警告帯
+        if (game.darius.chargeState === 'warn') {
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 42, 109, 0.22)';
+          ctx.fillRect(0, game.darius.y - 42, game.darius.x, 84);
+          ctx.strokeStyle = '#ff2a6d';
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.moveTo(0, game.darius.y); ctx.lineTo(game.darius.x - 80, game.darius.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+        // OVERDRIVE オーラ
+        if (game.darius.phase2) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const og = ctx.createRadialGradient(game.darius.x, game.darius.y, 24, game.darius.x, game.darius.y, 145);
+          og.addColorStop(0, 'rgba(255, 42, 109, 0.32)');
+          og.addColorStop(1, 'rgba(255, 42, 109, 0)');
+          ctx.fillStyle = og;
+          ctx.beginPath(); ctx.arc(game.darius.x, game.darius.y, 145, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        drawDariusBoss(game.darius);
+      }
+
+      // 撃ち落とせる追尾メカ魚雷（バイオフィッシュ）描画
+      for (const e of game.enemies) {
+        if (e.dead) continue;
+        const ang = Math.atan2(e.vy, e.vx);
+        ctx.save();
+        ctx.translate(Math.floor(e.x), Math.floor(e.y));
+        ctx.rotate(ang);
+        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#ff8800';
+        ctx.beginPath();
+        ctx.moveTo(11, 0); ctx.lineTo(-7, -6); ctx.lineTo(-11, 0); ctx.lineTo(-7, 6);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffe600';
+        ctx.fillRect(2, -2, 5, 4);
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillRect(-14, -2, 4, 4);
+        ctx.restore();
+      }
 
       const optPos = p.trail[p.trail.length - 1] || { x: p.x - 26, y: p.y };
       ctx.save();
