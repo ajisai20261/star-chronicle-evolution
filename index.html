@@ -184,9 +184,28 @@
   .overlay.hidden { display: none; }
 
   #titleOverlay {
+    justify-content: space-between;
+    padding: 16px 12px 12px;
     background:
-      linear-gradient(180deg, rgba(4, 7, 18, 0.62) 0%, rgba(4, 7, 18, 0.28) 34%, rgba(4, 7, 18, 0.72) 66%, rgba(4, 7, 18, 0.9) 100%),
+      linear-gradient(180deg, rgba(4, 7, 18, 0.45) 0%, rgba(4, 7, 18, 0.08) 26%, rgba(4, 7, 18, 0.16) 52%, rgba(4, 7, 18, 0.84) 76%, rgba(4, 7, 18, 0.94) 100%),
       url('assets/title_keyvisual.jpg') center center / cover no-repeat;
+  }
+
+  .title-logo-img {
+    width: 96%;
+    max-width: 332px;
+    height: auto;
+    margin-top: 2px;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .title-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
   }
 
   .title-logo {
@@ -370,27 +389,27 @@
 
     <!-- タイトル画面 -->
     <div id="titleOverlay" class="overlay">
-      <div class="title-logo">STAR CHRONICLE</div>
-      <div class="title-sub">EVOLUTION DX · 7-PHASE STG MEDLEY</div>
-      <div id="hiScoreBar" class="hi-score-bar">HI-SCORE 0000000</div>
+      <img id="titleLogoImg" class="title-logo-img" src="assets/title_logo.png" alt="STAR CHRONICLE">
 
-      <div class="diff-row">
-        <button class="diff-btn" data-diff="casual">CASUAL</button>
-        <button class="diff-btn active" data-diff="arcade">ARCADE</button>
-        <button class="diff-btn" data-diff="maniac">MANIAC</button>
-      </div>
+      <div class="title-menu">
+        <div id="hiScoreBar" class="hi-score-bar">HI-SCORE 0000000</div>
 
-      <div class="phase-select-label">- PHASE SELECT -</div>
-      <div class="phase-select-row">
-        <select id="phaseSelect" class="phase-select" aria-label="Phase Select"></select>
-      </div>
+        <div class="diff-row">
+          <button class="diff-btn" data-diff="casual">CASUAL</button>
+          <button class="diff-btn active" data-diff="arcade">ARCADE</button>
+          <button class="diff-btn" data-diff="maniac">MANIAC</button>
+        </div>
 
-      <button id="btnStart" class="btn-primary">START</button>
+        <div class="phase-select-row">
+          <select id="phaseSelect" class="phase-select" aria-label="Phase Select"></select>
+        </div>
 
-      <div class="guide-box">
-        <div><span class="cy">操作:</span> ドラッグ移動(P3仮想スティック) / WASD・矢印</div>
-        <div><span class="yl">連射:</span> 全フェーズ快適フルオート連射</div>
-        <div><span class="pk">BOMB:</span> 敵撃破で落ちる [B] アイテムで全体ボム発動！</div>
+        <button id="btnStart" class="btn-primary">START</button>
+
+        <div class="guide-box">
+          <div><span class="cy">操作:</span> ドラッグ移動(P3仮想スティック) / WASD・矢印</div>
+          <div><span class="yl">連射:</span> 全フェーズフルオート · <span class="pk">[B]:</span> 全体ボム</div>
+        </div>
       </div>
     </div>
 
@@ -572,17 +591,20 @@
 
   // 隠しコマンド：タイトルロゴを5回クリックでも隠しP8解放
   let logoClicks = 0;
-  document.querySelector('#titleOverlay .title-logo').addEventListener('click', () => {
-    logoClicks++;
-    if (logoClicks >= 5 && !saveData.secretUnlocked) {
-      saveData.secretUnlocked = true;
-      persistSave();
-      sfx.init();
-      sfx.seWarning();
-      refreshTitleMeta();
-      if (phaseSelect) phaseSelect.value = '8';
-    }
-  });
+  const titleLogoEl = document.getElementById('titleLogoImg');
+  if (titleLogoEl) {
+    titleLogoEl.addEventListener('click', () => {
+      logoClicks++;
+      if (logoClicks >= 5 && !saveData.secretUnlocked) {
+        saveData.secretUnlocked = true;
+        persistSave();
+        sfx.init();
+        sfx.seWarning();
+        refreshTitleMeta();
+        if (phaseSelect) phaseSelect.value = '8';
+      }
+    });
+  }
 
   document.querySelectorAll('.diff-btn').forEach(btn => {
     btn.addEventListener('click', () => {
