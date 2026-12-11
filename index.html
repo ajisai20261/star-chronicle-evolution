@@ -444,10 +444,13 @@
   const DIFF_CONFIG = {
     casual: {
       label: 'CASUAL',
-      shields: 4,
-      bulletCap: 10,
-      bulletSpdMul: 0.85,
-      fireRateMul: 0.78,
+      shields: 5,
+      bulletCap: 6,
+      bulletSpdMul: 0.68,
+      fireRateMul: 0.62,
+      bossHpMul: 0.72,
+      invTime: 2.6,
+      burstRate: 7.2,
       scoreMul: 1.0,
       extraSpread: false
     },
@@ -457,6 +460,9 @@
       bulletCap: 26,
       bulletSpdMul: 1.05,
       fireRateMul: 1.05,
+      bossHpMul: 1.0,
+      invTime: 1.9,
+      burstRate: 5.0,
       scoreMul: 1.5,
       extraSpread: true
     },
@@ -466,6 +472,9 @@
       bulletCap: 44,
       bulletSpdMul: 1.24,
       fireRateMul: 1.38,
+      bossHpMul: 1.15,
+      invTime: 1.7,
+      burstRate: 4.5,
       scoreMul: 2.5,
       extraSpread: true
     }
@@ -1375,6 +1384,7 @@
     boss_andor: 'assets/boss_andor.png',
     boss_mother: 'assets/boss_mother.png',
     boss_darius: 'assets/boss_darius.png',
+    torpedo_fish: 'assets/torpedo_fish.png',
     turret_cave: 'assets/turret_cave.png',
     bg_earth: 'assets/bg_earth.png',
     bg_planet: 'assets/bg_planet.png'
@@ -1876,13 +1886,14 @@
       game.dariusWarnTimer = 2.8;
       sfx.seWarning();
       sfx.startBgm('darius');
+      const bm = game.cfg.bossHpMul || 1.0;
       game.darius = {
         x: W + 190,
         targetX: W - 158,
         y: HUD_H + (H - HUD_H) / 2,
         baseY: HUD_H + (H - HUD_H) / 2,
-        hp: 340,
-        maxHp: 340,
+        hp: Math.round(340 * bm),
+        maxHp: Math.round(340 * bm),
         phase2: false,
         hitFlash: 0,
         jawOpen: 0,
@@ -1895,8 +1906,8 @@
         chargeTimer: 8.5,
         chargeY: HUD_H + (H - HUD_H) / 2,
         parts: [
-          { name: 'dorsal', ox: -10, oy: -66, hp: 65, alive: true, hitFlash: 0 },
-          { name: 'pectoral', ox: -22, oy: 56, hp: 65, alive: true, hitFlash: 0 }
+          { name: 'dorsal', ox: -10, oy: -66, hp: Math.round(65 * bm), alive: true, hitFlash: 0 },
+          { name: 'pectoral', ox: -22, oy: 56, hp: Math.round(65 * bm), alive: true, hitFlash: 0 }
         ],
         dead: false
       };
@@ -2214,7 +2225,7 @@
     p.shields--;
     game.phaseDamages++;
     game.chain = 0;
-    p.invTimer = 1.9;
+    p.invTimer = game.cfg.invTime || 1.9;
     game.shake = 12;
     game.hitStop = 0.06;
 
@@ -2396,7 +2407,7 @@
     const p = game.player;
     p.bank *= Math.pow(0.002, dt);
     if (p.invTimer > 0) p.invTimer = Math.max(0, p.invTimer - dt);
-    p.burstEnergy = Math.min(100, p.burstEnergy + dt * 5.0);
+    p.burstEnergy = Math.min(100, p.burstEnergy + dt * (game.cfg.burstRate || 5.0));
 
     const pct = Math.floor(p.burstEnergy);
     burstPct.textContent = pct >= 100 ? 'READY' : `${pct}%`;
@@ -2911,9 +2922,9 @@
       const aliveTurrets = base.turrets.filter(t => t.alive);
       for (const t of base.turrets) if (t.hitFlash > 0) t.hitFlash -= dt;
 
-      // 全砲台破壊なら常時コア露出、それ以外はシャッターが開閉
-      base.shutterPhase += dt * 1.45;
-      base.shutterOpen = aliveTurrets.length === 0 || Math.sin(base.shutterPhase) > 0.1;
+      // 全砲台破壊なら常時コア露出、それ以外はシャッターが開閉（開放時間を広めに）
+      base.shutterPhase += dt * 1.35;
+      base.shutterOpen = aliveTurrets.length === 0 || Math.sin(base.shutterPhase) > -0.25;
 
       const dist = Math.hypot(wrapDelta(p.wx, base.wx), wrapDelta(p.wy, base.wy));
       if (dist < 235) {
@@ -2928,7 +2939,7 @@
           }
         }
       }
-      if (dist < 26) hitPlayer();
+      if (dist < 22) hitPlayer();
     }
 
     if (aliveBases === 1 && !game.condRed) {
@@ -2997,7 +3008,7 @@
         for (const t of base.turrets) {
           if (!t.alive) continue;
           const tx = wrapCoord(base.wx + t.ox), ty = wrapCoord(base.wy + t.oy);
-          if (Math.hypot(wrapDelta(b.x, tx), wrapDelta(b.y, ty)) < 11) {
+          if (Math.hypot(wrapDelta(b.x, tx), wrapDelta(b.y, ty)) < 19) {
             t.hp -= b.dmg; t.hitFlash = 0.08; hit = true;
             if (t.hp <= 0) {
               t.alive = false;
@@ -3008,23 +3019,25 @@
             break;
           }
         }
-        if (!hit && Math.hypot(wrapDelta(b.x, base.wx), wrapDelta(b.y, base.wy)) < 15) {
+        if (!hit && Math.hypot(wrapDelta(b.x, base.wx), wrapDelta(b.y, base.wy)) < 26) {
           hit = true;
           if (base.shutterOpen) {
             base.coreHp -= b.dmg * 1.5;
             base.hitFlash = 0.08;
-            if (base.coreHp <= 0) {
-              base.dead = true;
-              sfx.seExplode(true);
-              game.shake = 15;
-              spawnExplosion(base.wx, base.wy, true, true);
-              addScore(3500, base.wx, base.wy, '#ffe600', true, true);
-              p.burstEnergy = Math.min(100, p.burstEnergy + 28);
-            } else sfx.seHit();
+            sfx.seHit();
           } else {
-            // シャッター閉じ中は弾かれる
+            // シャッター閉じ中でもわずかにダメージが通る
+            base.coreHp -= b.dmg * 0.25;
             sfx.seArmorClank();
             spawnParticles(b.x, b.y, 3, '#00f0ff', '#ffffff', true);
+          }
+          if (base.coreHp <= 0) {
+            base.dead = true;
+            sfx.seExplode(true);
+            game.shake = 15;
+            spawnExplosion(base.wx, base.wy, true, true);
+            addScore(3500, base.wx, base.wy, '#ffe600', true, true);
+            p.burstEnergy = Math.min(100, p.burstEnergy + 28);
           }
         }
         if (hit) { b.dead = true; break; }
@@ -3079,20 +3092,21 @@
       game.bannerTimer = 2.6;
       sfx.seWarning();
       sfx.startBgm('boss');
+      const bm = game.cfg.bossHpMul || 1.0;
       game.rearBoss = {
         x: W / 2,
         y: H + 84,
         targetY: H - 76,
         vx: 72,
-        hp: 90,
-        maxHp: 90,
+        hp: Math.round(90 * bm),
+        maxHp: Math.round(90 * bm),
         phase2: false,
         hitFlash: 0,
         fireTimer: 1.3,
         spiralAngle: 0,
         turrets: [
-          { ox: -48, oy: -12, hp: 18, alive: true, hitFlash: 0 },
-          { ox: 48, oy: -12, hp: 18, alive: true, hitFlash: 0 }
+          { ox: -48, oy: -12, hp: Math.round(18 * bm), alive: true, hitFlash: 0 },
+          { ox: 48, oy: -12, hp: Math.round(18 * bm), alive: true, hitFlash: 0 }
         ],
         dead: false
       };
@@ -3421,20 +3435,21 @@
       game.bannerTimer = 2.4;
       sfx.seWarning();
       sfx.startBgm('boss');
+      const bm = game.cfg.bossHpMul || 1.0;
       game.andor = {
         x: W / 2,
         y: HUD_H - 90,
         targetY: HUD_H + 116,
         vx: 44,
-        hp: 85,
-        maxHp: 85,
+        hp: Math.round(85 * bm),
+        maxHp: Math.round(85 * bm),
         hitFlash: 0,
         fireTimer: 1.3,
         turrets: [
-          { ox: -44, oy: -44, hp: 16, alive: true, hitFlash: 0 },
-          { ox: 44, oy: -44, hp: 16, alive: true, hitFlash: 0 },
-          { ox: -44, oy: 44, hp: 16, alive: true, hitFlash: 0 },
-          { ox: 44, oy: 44, hp: 16, alive: true, hitFlash: 0 }
+          { ox: -44, oy: -44, hp: Math.round(16 * bm), alive: true, hitFlash: 0 },
+          { ox: 44, oy: -44, hp: Math.round(16 * bm), alive: true, hitFlash: 0 },
+          { ox: -44, oy: 44, hp: Math.round(16 * bm), alive: true, hitFlash: 0 },
+          { ox: 44, oy: 44, hp: Math.round(16 * bm), alive: true, hitFlash: 0 }
         ],
         dead: false
       };
@@ -3650,22 +3665,23 @@
 
     if (!game.mother) {
       if (game.phaseTime >= 18) {
+        const bm = game.cfg.bossHpMul || 1.0;
         game.mother = {
           x: W + 76,
           targetX: W - 66,
           y: HUD_H + (H - HUD_H) / 2,
-          hp: 105,
-          maxHp: 105,
-          barrierHp: 42,
-          maxBarrierHp: 42,
+          hp: Math.round(105 * bm),
+          maxHp: Math.round(105 * bm),
+          barrierHp: Math.round(42 * bm),
+          maxBarrierHp: Math.round(42 * bm),
           hitFlash: 0,
           fireTimer: 1.2,
           laserTimer: 3.3,
           laserWarn: 0,
           laserActive: 0,
           turrets: [
-            { ox: -22, oy: -66, hp: 20, alive: true, hitFlash: 0 },
-            { ox: -22, oy: 66, hp: 20, alive: true, hitFlash: 0 }
+            { ox: -22, oy: -66, hp: Math.round(20 * bm), alive: true, hitFlash: 0 },
+            { ox: -22, oy: 66, hp: Math.round(20 * bm), alive: true, hitFlash: 0 }
           ],
           dead: false
         };
@@ -3877,23 +3893,27 @@
     if (p.trail.length > 14) p.trail.pop();
     const optPos = p.trail[p.trail.length - 1] || { x: p.x - 26, y: p.y };
 
-    // ワイド画面用ツインショット＋ホーミングミサイル
-    p.fireCd -= dt;
-    if (p.fireCd <= 0) {
-      p.fireCd = 0.13;
-      sfx.seShot();
-      game.bullets.push({ x: p.x + 12, y: p.y - 3, vx: 660, vy: 0, dmg: 1.35, kind: 'N', dead: false });
-      game.bullets.push({ x: p.x + 12, y: p.y + 3, vx: 660, vy: 0, dmg: 1.35, kind: 'N', dead: false });
-      game.bullets.push({ x: optPos.x + 10, y: optPos.y, vx: 640, vy: 0, dmg: 1.25, kind: '0', dead: false });
-    }
-    p.missileCd -= dt;
-    if (p.missileCd <= 0) {
-      p.missileCd = 0.48;
-      game.bullets.push({ x: p.x + 6, y: p.y + 8, vx: 220, vy: 110, dmg: 2.2, kind: '3', dead: false });
-      game.bullets.push({ x: optPos.x + 6, y: optPos.y - 8, vx: 220, vy: -110, dmg: 2.0, kind: '3', dead: false });
+    const d = game.darius;
+    const battleStarted = game.dariusWarnTimer <= 0 && (!d || d.x <= d.targetX);
+
+    // 登場演出＆WARNING終了後に自機の攻撃開始！（登場中のフライングダメージ防止）
+    if (battleStarted) {
+      p.fireCd -= dt;
+      if (p.fireCd <= 0) {
+        p.fireCd = 0.13;
+        sfx.seShot();
+        game.bullets.push({ x: p.x + 12, y: p.y - 3, vx: 660, vy: 0, dmg: 1.35, kind: 'N', dead: false });
+        game.bullets.push({ x: p.x + 12, y: p.y + 3, vx: 660, vy: 0, dmg: 1.35, kind: 'N', dead: false });
+        game.bullets.push({ x: optPos.x + 10, y: optPos.y, vx: 640, vy: 0, dmg: 1.25, kind: '0', dead: false });
+      }
+      p.missileCd -= dt;
+      if (p.missileCd <= 0) {
+        p.missileCd = 0.48;
+        game.bullets.push({ x: p.x + 6, y: p.y + 8, vx: 220, vy: 110, dmg: 2.2, kind: '3', dead: false });
+        game.bullets.push({ x: optPos.x + 6, y: optPos.y - 8, vx: 220, vy: -110, dmg: 2.0, kind: '3', dead: false });
+      }
     }
 
-    const d = game.darius;
     if (d && !d.dead) {
       if (d.hitFlash > 0) d.hitFlash -= dt;
       for (const pt of d.parts) if (pt.hitFlash > 0) pt.hitFlash -= dt;
@@ -4080,7 +4100,7 @@
       }
       if (b.dead) continue;
 
-      if (d && !d.dead) {
+      if (battleStarted && d && !d.dead) {
         let hit = false;
         for (const pt of d.parts) {
           if (!pt.alive) continue;
@@ -5254,15 +5274,14 @@
         const ang = Math.atan2(e.vy, e.vx);
         ctx.save();
         ctx.translate(Math.floor(e.x), Math.floor(e.y));
-        ctx.rotate(ang);
-        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#ff8800';
-        ctx.beginPath();
-        ctx.moveTo(11, 0); ctx.lineTo(-7, -6); ctx.lineTo(-11, 0); ctx.lineTo(-7, 6);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ffe600';
-        ctx.fillRect(2, -2, 5, 4);
-        ctx.fillStyle = '#00f0ff';
-        ctx.fillRect(-14, -2, 4, 4);
+        ctx.rotate(ang + Math.PI);
+        if (!drawArt('torpedo_fish', -21, -7, 42, 14, e.hitFlash > 0)) {
+          ctx.rotate(-Math.PI);
+          ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#ff8800';
+          ctx.beginPath();
+          ctx.moveTo(11, 0); ctx.lineTo(-7, -6); ctx.lineTo(-11, 0); ctx.lineTo(-7, 6);
+          ctx.closePath(); ctx.fill();
+        }
         ctx.restore();
       }
 
