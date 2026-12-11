@@ -5521,24 +5521,27 @@
         ctx.restore();
       }
 
-      // ウルトラワイド名物 WARNING!! 巨大サイレン警告オーバーレイ
+      // 巨大戦艦接近 WARNING!! サイレン警告オーバーレイ
       if (game.wideWarnTimer > 0) {
         const pulse = 0.65 + Math.sin(game.time * 10) * 0.35;
         ctx.save();
         ctx.globalAlpha = Math.min(1, game.wideWarnTimer) * pulse;
-        ctx.fillStyle = 'rgba(80, 0, 18, 0.72)';
-        ctx.fillRect(0, H / 2 - 44, W, 88);
+        ctx.fillStyle = 'rgba(80, 0, 18, 0.78)';
+        ctx.fillRect(0, H / 2 - 50, W, 100);
         ctx.strokeStyle = '#ff2a6d';
         ctx.lineWidth = 2;
-        ctx.strokeRect(0, H / 2 - 44, W, 88);
+        ctx.strokeRect(0, H / 2 - 50, W, 100);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '20px "Press Start 2P", monospace';
+        ctx.font = '18px "Press Start 2P", monospace';
         ctx.fillStyle = '#ff2a6d';
-        ctx.fillText('WARNING!!', W / 2, H / 2 - 16);
+        ctx.fillText('WARNING!!', W / 2, H / 2 - 22, W - 32);
         ctx.font = '9px "Press Start 2P", monospace';
         ctx.fillStyle = '#ffe600';
-        ctx.fillText('A HUGE BATTLESHIP "IMPERIAL AROWANA" IS APPROACHING FAST', W / 2, H / 2 + 16);
+        ctx.fillText('A HUGE BATTLESHIP "IMPERIAL AROWANA"', W / 2, H / 2 + 8, W - 32);
+        ctx.font = '8.5px "Press Start 2P", monospace';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('IS APPROACHING FAST', W / 2, H / 2 + 28, W - 32);
         ctx.restore();
         ctx.textAlign = 'left';
       }
