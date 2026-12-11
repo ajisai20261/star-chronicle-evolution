@@ -52,7 +52,7 @@
     gap: 6px;
     transition: max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .cabinet.darius-mode {
+  .cabinet.wide-mode {
     max-width: 960px;
   }
 
@@ -100,7 +100,7 @@
     overflow: hidden;
     transition: aspect-ratio 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s, box-shadow 0.4s;
   }
-  .screen-wrap.darius-mode {
+  .screen-wrap.wide-mode {
     aspect-ratio: 720 / 340;
     width: 100%;
     flex: 0 1 auto;
@@ -509,8 +509,8 @@
       canvas.width = W;
       canvas.height = H;
       ctx.imageSmoothingEnabled = false;
-      cabinetEl.classList.toggle('darius-mode', isWide);
-      screenWrapEl.classList.toggle('darius-mode', isWide);
+      cabinetEl.classList.toggle('wide-mode', isWide);
+      screenWrapEl.classList.toggle('wide-mode', isWide);
       if (game && game.stars) {
         for (const s of game.stars) { s.x = Math.random() * W; s.y = Math.random() * H; }
       }
@@ -540,9 +540,9 @@
 
   const PHASE_NAMES = {
     1: 'ORBITAL DEFENSE',
-    2: 'ZANAC WARP',
+    2: 'HYPER WARP',
     3: 'FRONTIER FORTRESS',
-    4: 'PSYCHIC OCEAN 1943',
+    4: 'PSYCHIC OCEAN',
     5: 'RESCUE WINGMAN',
     6: 'SURFACE RECON',
     7: 'FINAL ASSAULT',
@@ -603,7 +603,7 @@
       tag: 'PHASE 1 -> 2',
       sender: 'PEACE FACTION',
       senderCol: '#22ff66',
-      title: 'ZANAC WARP',
+      title: 'HYPER WARP',
       text: '旧式艦隊の撃退と「赤いUFO」の鹵獲に成功！機体から和平派の極秘設計図を入手した。『暴走したマザーを止めてくれ』――地球製ワープ戦闘機、発進！'
     },
     3: {
@@ -617,7 +617,7 @@
       tag: 'PHASE 3 -> 4',
       sender: 'PSYCHIC ALERT',
       senderCol: '#ff2a6d',
-      title: 'PSYCHIC OCEAN 1943',
+      title: 'PSYCHIC OCEAN',
       text: '前線要塞は沈黙。再ワープ中、宇宙人が地球人の戦史記憶を突く「精神攻撃」を仕掛けてきた！眼下は青い海、機体は零戦に――後方より迫る巨大爆撃機B-29を撃破し、幻覚を打ち破れ！'
     },
     5: {
@@ -631,7 +631,7 @@
       tag: 'PHASE 5 -> 6',
       sender: 'SURFACE RECON',
       senderCol: '#d8e8ff',
-      title: 'XEVIOUS SURFACE',
+      title: 'SURFACE RECON',
       text: '僚機との合体に成功！だが敵母星は厚い雲に覆われている。マザーの所在地を特定するため僚機と二手に分かれ紫の地表へ降下！銀色の機械群と浮遊要塞を突破せよ！'
     },
     7: {
@@ -692,11 +692,11 @@
       this.step = 0;
       this.nextNoteTime = 0;
       this.timerId = null;
-      this.invaderTempo = 1.0;
+      this.retroTempo = 1.0;
 
       this.tracks = {
-        // Phase 2: 8-bit ファミコン/MSX 高速チップチューン
-        zanac: {
+        // Phase 2: 8-bit 8-bit 高速チップチューン
+        warp: {
           era: '8bit',
           bpm: 178,
           mel: [76,0,79,83,84,0,83,79, 76,79,83,76,74,0,71,0, 72,0,76,79,81,0,79,76, 74,76,79,74,71,0,74,79],
@@ -704,14 +704,14 @@
           bas: [40,52,40,52,40,52,43,55, 45,57,45,57,47,59,43,55, 48,60,48,60,45,57,45,57, 43,55,43,55,47,59,47,59]
         },
         // Phase 3: アーケードPSG＋宇宙ディレイ
-        bosco: {
+        fortress: {
           era: 'psg_echo',
           bpm: 142,
           mel: [69,0,72,0,76,0,79,76, 74,0,72,0,71,0,69,0, 69,0,72,0,76,0,81,0, 79,76,74,0,76,0,79,0],
           arp: [57,60,64,60,60,64,67,64, 62,65,69,65,59,62,67,62, 57,60,64,60,60,64,67,64, 55,59,62,59,59,64,67,64],
           bas: [45,0,57,45,48,0,60,48, 50,0,62,50,47,0,59,47, 45,0,57,45,48,0,60,48, 43,0,55,43,47,0,59,47]
         },
-        // Phase 4: 16-bit FM音源（メガドライブ・アーケード風エッジの効いた追撃曲）
+        // Phase 4: 16-bit FM音源（16-bit風エッジの効いた追撃曲）
         pursuit: {
           era: 'fm16',
           bpm: 186,
@@ -723,7 +723,7 @@
                 33,45,33,45,31,43,31,43, 29,41,29,41,28,40,32,44, 33,45,33,45,36,48,36,48, 40,52,40,52,39,51,35,47]
         },
         // Phase 5: 16-bit 壮大シンセ＋コードパッド（宇宙決戦の幕開け）
-        galaga: {
+        orbital: {
           era: 'snes16',
           bpm: 158,
           mel: [72,76,79,0,76,79,84,0, 81,79,76,72,74,0,79,0, 72,76,79,0,84,83,81,79, 76,79,83,79,84,0,0,0,
@@ -735,8 +735,8 @@
           bas: [48,48,55,48,48,48,55,48, 45,45,52,45,43,43,50,43, 48,48,55,48,45,45,52,45, 43,43,50,43,48,48,55,48,
                 48,48,60,48,45,45,57,45, 41,41,53,41,43,43,55,43, 45,45,57,45,41,41,53,41, 43,43,55,43,48,48,55,48]
         },
-        // Phase 6: ゼビウス風 ミニマル・神秘的アーケードシンセ（銀色の地表探索）
-        xevious: {
+        // Phase 6: 地表探索 ミニマル・神秘的アーケードシンセ（銀色の地表探索）
+        surface: {
           era: 'fm16',
           bpm: 152,
           mel: [74,0,77,0,81,79,77,0, 74,0,72,0,74,0,0,0, 74,0,77,0,81,84,81,0, 79,0,77,0,76,0,72,0,
@@ -780,8 +780,8 @@
           bas: [28,40,28,40,31,43,34,46, 28,40,28,40,35,47,34,46, 33,45,33,45,36,48,39,51, 35,47,35,47,35,47,38,50,
                 28,40,28,40,27,39,27,39, 28,40,28,40,31,43,34,46, 33,45,33,45,32,44,32,44, 35,47,35,47,35,47,38,50]
         },
-        // 隠しPhase 8 ダライアス風: 荘厳＆激しいZUNTATA風プログレッシブ・シンセロック
-        darius: {
+        // 隠しPhase 8 ウルトラワイド: 荘厳＆激しいプログレプログレッシブ・シンセロック
+        arowana: {
           era: 'boss_metal',
           bpm: 184,
           mel: [69,0,72,74,76,0,74,72, 71,0,74,76,79,0,76,74, 81,0,79,76,74,0,72,71, 69,71,72,74,76,0,81,0,
@@ -1057,9 +1057,9 @@
     schedule() {
       if (!this.bgmPlaying || !this.ctx) return;
 
-      // Phase 1: 1978年 原始的インベーダー4音行進（ドライ＆テンポ加速）
-      if (this.track === 'invader') {
-        const stepTime = Math.max(0.12, 0.44 / this.invaderTempo);
+      // Phase 1: 1978年 原始的旧式先遣隊4音行進（ドライ＆テンポ加速）
+      if (this.track === 'retro') {
+        const stepTime = Math.max(0.12, 0.44 / this.retroTempo);
         const notes = [45, 43, 41, 40];
         while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
           if (this.enabled) {
@@ -1108,7 +1108,7 @@
             if (a > 0) this.playTone(this.midiToFreq(a), 'sine', stepTime * 0.6, 0.014, t, null, true);
             if (b > 0) this.playFM(this.midiToFreq(b), stepTime * 0.85, 0.045, t, 1.0, 60);
           } else if (era === 'fm16') {
-            // メガドライブ／アーケードFM音源
+            // 16-bitFM音源
             if (m > 0) this.playFM(this.midiToFreq(m), stepTime * 0.95, 0.042, t, 2.0, 220, true);
             if (a > 0) this.playFM(this.midiToFreq(a), stepTime * 0.55, 0.018, t, 3.0, 90, true);
             if (b > 0) this.playFM(this.midiToFreq(b), stepTime * 0.88, 0.058, t, 1.0, 140);
@@ -1326,7 +1326,7 @@
       '.ppP..PP..Ppp.',
       '.....OYYO.....'
     ]),
-    galagaBoss: makeSpritePair([
+    orbitalBoss: makeSpritePair([
       '......YYYY......',
       '....YYWWWWYY....',
       '..YYWWPPPPWWYY..',
@@ -1372,20 +1372,20 @@
     enemy_silver: 'assets/enemy_silver.png',
     enemy_grumman: 'assets/enemy_grumman.png',
     enemy_p38: 'assets/enemy_p38.png',
-    boss_galaga: 'assets/boss_galaga.png',
+    boss_flagship: 'assets/boss_flagship.png',
     boss_fortress: 'assets/boss_fortress.png',
     boss_dreadnought: 'assets/boss_dreadnought.png',
     boss_b29: 'assets/boss_b29.png',
-    boss_andor: 'assets/boss_andor.png',
+    boss_citadel: 'assets/boss_citadel.png',
     boss_mother: 'assets/boss_mother.png',
     boss_arowana: 'assets/boss_arowana.png',
     torpedo_fish: 'assets/torpedo_fish.png',
-    turret_xevious: 'assets/turret_xevious.png',
+    turret_surface: 'assets/turret_surface.png',
     turret_cave: 'assets/turret_cave.png',
     bg_earth: 'assets/bg_earth.png',
     bg_planet: 'assets/bg_planet.png',
     bg_ocean: 'assets/bg_ocean.jpg',
-    bg_xevious: 'assets/bg_xevious.jpg',
+    bg_surface: 'assets/bg_surface.jpg',
     bg_cave_wall: 'assets/bg_cave_wall.jpg'
   };
 
@@ -1416,7 +1416,7 @@
   }
 
   // =========================================================================
-  // 4. ラップ空間ユーティリティ (Phase 3 ボスコニアン用)
+  // 4. ラップ空間ユーティリティ (Phase 3 360度要塞宙域用)
   // =========================================================================
   function wrapCoord(v) { return ((v % WORLD_SIZE) + WORLD_SIZE) % WORLD_SIZE; }
   function wrapDelta(a, b) {
@@ -1549,27 +1549,27 @@
       condRed: false,
 
       // Phase 5
-      galagaWave: 1,
-      galagaBoss: null,
+      orbitalWave: 1,
+      orbitalBoss: null,
       capturedAlly: true,
       wingmanRescue: null,
 
-      // Phase 6 (Xevious Surface Recon)
-      bacuras: [],
+      // Phase 6 (Surface Recon)
+      spinners: [],
       groundTargets: [],
       blasters: [],
-      andor: null,
-      andorSpawned: false,
+      citadel: null,
+      citadelSpawned: false,
       geoglyphTriggered: false,
       blasterCd: 0,
-      bacuraTimer: 2.2,
+      spinnerTimer: 2.2,
 
       // Phase 7 (Final Assault)
       mother: null,
 
-      // Phase 8 (Secret Darius Wide Boss)
-      darius: null,
-      dariusWarnTimer: 0,
+      // Phase 8 (Secret Wide Boss)
+      arowana: null,
+      wideWarnTimer: 0,
 
       stars: Array.from({ length: 95 }, () => ({
         x: Math.random() * W,
@@ -1634,8 +1634,8 @@
     initPhase(game.storyPhase);
   }
 
-  function spawnGalagaWave2() {
-    game.galagaWave = 2;
+  function spawnOrbitalWave2() {
+    game.orbitalWave = 2;
     game.bannerText = 'REINFORCEMENTS INCOMING!';
     game.bannerColor = '#ffe600';
     game.bannerTimer = 2.2;
@@ -1690,15 +1690,15 @@
     game.mines = [];
     game.asteroids = [];
     game.condRed = false;
-    game.bacuras = [];
+    game.spinners = [];
     game.groundTargets = [];
     game.blasters = [];
-    game.andor = null;
-    game.andorSpawned = false;
+    game.citadel = null;
+    game.citadelSpawned = false;
     game.geoglyphTriggered = false;
     game.mother = null;
-    game.darius = null;
-    game.dariusWarnTimer = 0;
+    game.arowana = null;
+    game.wideWarnTimer = 0;
     game.ufo = null;
     game.wingmanRescue = null;
     game.bannerTimer = 0;
@@ -1745,15 +1745,15 @@
           });
         }
       }
-      sfx.invaderTempo = 1.0;
-      sfx.startBgm('invader');
+      sfx.retroTempo = 1.0;
+      sfx.startBgm('retro');
     } else if (num === 2) {
       p.x = W / 2;
       p.y = H - 96;
       game.warpDuration = 16;
       game.spawnTimer = 0.45;
       game.boxTimer = 1.9;
-      sfx.startBgm('zanac');
+      sfx.startBgm('warp');
     } else if (num === 3) {
       p.wx = WORLD_SIZE / 2;
       p.wy = WORLD_SIZE / 2;
@@ -1805,7 +1805,7 @@
           rot: Math.random() * Math.PI * 2
         });
       }
-      sfx.startBgm('bosco');
+      sfx.startBgm('fortress');
     } else if (num === 4) {
       p.x = W / 2;
       p.y = H / 2 - 20;
@@ -1815,11 +1815,11 @@
     } else if (num === 5) {
       p.x = W / 2;
       p.y = H - 80;
-      game.galagaWave = 1;
+      game.orbitalWave = 1;
       game.dualFighter = false;
       game.capturedAlly = true;
 
-      game.galagaBoss = {
+      game.orbitalBoss = {
         type: 'boss',
         homeX: W / 2,
         homeY: HUD_H + 58,
@@ -1834,7 +1834,7 @@
         diveT: 0,
         dead: false
       };
-      game.enemies.push(game.galagaBoss);
+      game.enemies.push(game.orbitalBoss);
 
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 6; c++) {
@@ -1857,15 +1857,15 @@
         }
       }
       game.spawnTimer = 2.2;
-      sfx.startBgm('galaga');
+      sfx.startBgm('orbital');
     } else if (num === 6) {
       p.x = W / 2;
       p.y = H - 86;
       game.scrollY = 0;
       game.spawnTimer = 0.8;
-      game.bacuraTimer = 2.0;
+      game.spinnerTimer = 2.0;
       game.blasterCd = 0;
-      // 地表に初期ログラム砲台を配置
+      // 地表に初期地上砲台砲台を配置
       for (let i = 0; i < 6; i++) {
         game.groundTargets.push({
           x: 56 + (i % 3) * 124 + (Math.random() - 0.5) * 32,
@@ -1873,7 +1873,7 @@
           hp: 2, hitFlash: 0, fireCd: 1.5 + Math.random(), dead: false
         });
       }
-      sfx.startBgm('xevious');
+      sfx.startBgm('surface');
     } else if (num === 7) {
       p.x = 76;
       p.y = HUD_H + (H - HUD_H) / 2;
@@ -1881,15 +1881,15 @@
       game.spawnTimer = 0.9;
       sfx.startBgm('final');
     } else if (num === 8) {
-      // 隠しPhase 8: ダライアス風ウルトラワイド最終魚型母艦戦
+      // 隠しPhase 8: ウルトラワイドウルトラワイド最終魚型母艦戦
       p.x = 90;
       p.y = HUD_H + (H - HUD_H) / 2;
       p.trail = Array.from({ length: 16 }, () => ({ x: p.x - 26, y: p.y }));
-      game.dariusWarnTimer = 2.8;
+      game.wideWarnTimer = 2.8;
       sfx.seWarning();
-      sfx.startBgm('darius');
+      sfx.startBgm('arowana');
       const bm = game.cfg.bossHpMul || 1.0;
-      game.darius = {
+      game.arowana = {
         x: W + 190,
         targetX: W - 158,
         y: HUD_H + (H - HUD_H) / 2,
@@ -1962,16 +1962,16 @@
     if (game.rearBoss && !game.rearBoss.dead) {
       game.rearBoss.hp -= 16; game.rearBoss.hitFlash = 0.15;
     }
-    if (game.andor && !game.andor.dead) {
-      game.andor.hp -= 16; game.andor.hitFlash = 0.15;
+    if (game.citadel && !game.citadel.dead) {
+      game.citadel.hp -= 16; game.citadel.hitFlash = 0.15;
     }
     if (game.mother && !game.mother.dead) {
       if (game.mother.barrierHp > 0) game.mother.barrierHp = Math.max(0, game.mother.barrierHp - 18);
       else game.mother.hp -= 16;
       game.mother.hitFlash = 0.15;
     }
-    if (game.darius && !game.darius.dead && game.dariusWarnTimer <= 0 && game.darius.x <= game.darius.targetX) {
-      game.darius.hp -= 22; game.darius.hitFlash = 0.15;
+    if (game.arowana && !game.arowana.dead && game.wideWarnTimer <= 0 && game.arowana.x <= game.arowana.targetX) {
+      game.arowana.hp -= 22; game.arowana.hitFlash = 0.15;
     }
     game.popups.push({ x: px, y: py - 20, text: 'BOMB!!', color: '#ff2a6d', life: 0.95, isWorld });
   }
@@ -2074,8 +2074,8 @@
     } else if (appState === 'paused') {
       appState = 'playing';
       pauseOverlay.classList.add('hidden');
-      const isBoss = (game.phase === 2 && game.frontBoss) || (game.phase === 4 && game.rearBoss) || (game.phase === 6 && game.andor) || (game.phase === 7 && game.mother);
-      const trackMap = { 1: 'invader', 2: 'zanac', 3: 'bosco', 4: 'pursuit', 5: 'galaga', 6: 'xevious', 7: 'final', 8: 'darius' };
+      const isBoss = (game.phase === 2 && game.frontBoss) || (game.phase === 4 && game.rearBoss) || (game.phase === 6 && game.citadel) || (game.phase === 7 && game.mother);
+      const trackMap = { 1: 'retro', 2: 'warp', 3: 'fortress', 4: 'pursuit', 5: 'orbital', 6: 'surface', 7: 'final', 8: 'arowana' };
       sfx.startBgm(isBoss ? 'boss' : trackMap[game.phase]);
     }
   }
@@ -2460,13 +2460,13 @@
     game.boxes = game.boxes.filter(b => !b.dead);
     game.bunkers = game.bunkers.filter(b => !b.dead);
     game.mines = game.mines.filter(m => !m.dead);
-    game.bacuras = game.bacuras.filter(b => !b.dead);
+    game.spinners = game.spinners.filter(b => !b.dead);
     game.groundTargets = game.groundTargets.filter(g => !g.dead);
     game.blasters = game.blasters.filter(bl => !bl.dead);
   }
 
   // =========================================================================
-  // Phase 1: INVADER
+  // Phase 1: ORBITAL DEFENSE
   // =========================================================================
   function updatePhase1(dt) {
     const p = game.player;
@@ -2513,7 +2513,7 @@
       }
       return;
     }
-    sfx.invaderTempo = 1.0 + (18 - aliveCnt) * 0.11;
+    sfx.retroTempo = 1.0 + (18 - aliveCnt) * 0.11;
 
     game.invMoveTimer -= dt;
     if (game.invMoveTimer <= 0) {
@@ -2610,7 +2610,7 @@
   }
 
   // =========================================================================
-  // Phase 2: ZANAC WARP 1 + 前方宇宙戦艦 DREADNOUGHT
+  // Phase 2: HYPER WARP + 前方宇宙戦艦 DREADNOUGHT
   // =========================================================================
   function updatePhase2(dt) {
     const p = game.player;
@@ -2620,7 +2620,7 @@
       if (s.y > H) { s.y = -14; s.x = Math.random() * W; }
     }
 
-    fireZanacWeapons(dt, false);
+    fireWarpWeapons(dt, false);
 
     // 16秒後に前方から宇宙戦艦（Dreadnought）が出現！
     if (!game.frontBossSpawned && game.phaseTime >= game.warpDuration) {
@@ -2735,7 +2735,7 @@
     updateVerticalCommon(dt, ['0', '1', '2', '3', '+']);
   }
 
-  function fireZanacWeapons(dt, forceRear) {
+  function fireWarpWeapons(dt, forceRear) {
     const p = game.player;
     p.fireCd -= dt;
     if (p.fireCd > 0) return;
@@ -2908,7 +2908,7 @@
   }
 
   // =========================================================================
-  // Phase 3: BOSCONIAN (要塞シャッター・機雷・小惑星・CONDITION RED)
+  // Phase 3: FORTRESS SECTOR (要塞シャッター・機雷・小惑星・CONDITION RED)
   // =========================================================================
   function updatePhase3(dt) {
     const p = game.player;
@@ -3138,13 +3138,13 @@
   }
 
   // =========================================================================
-  // Phase 4: PSYCHIC OCEAN 1943（精神攻撃：零戦 vs グラマン・P-38・後方巨大B-29！）
+  // Phase 4: PSYCHIC OCEAN（精神攻撃：零戦 vs グラマン・P-38・後方巨大B-29！）
   // =========================================================================
   function updatePhase4(dt) {
     const p = game.player;
     game.scrollY += 135 * dt;
 
-    fireZanacWeapons(dt, true);
+    fireWarpWeapons(dt, true);
 
     if (!game.rearBossSpawned && game.phaseTime >= 14) {
       game.rearBossSpawned = true;
@@ -3256,7 +3256,7 @@
   }
 
   // =========================================================================
-  // Phase 5: GALAGA (編隊の曲線入場演出＆僚機救出合体)
+  // Phase 5: ORBITAL FLEET (編隊の曲線入場演出＆僚機救出合体)
   // =========================================================================
   function updatePhase5(dt) {
     const p = game.player;
@@ -3277,9 +3277,9 @@
     }
 
     if (game.enemies.length === 0 && !game.wingmanRescue) {
-      if (game.galagaWave === 1) {
+      if (game.orbitalWave === 1) {
         game.dualFighter = true;
-        spawnGalagaWave2();
+        spawnOrbitalWave2();
         return;
       } else {
         clearCurrentPhase();
@@ -3301,7 +3301,7 @@
 
     game.spawnTimer -= dt;
     if (game.spawnTimer <= 0) {
-      game.spawnTimer = (game.galagaWave === 2 ? 1.35 : 1.75) / game.cfg.fireRateMul;
+      game.spawnTimer = (game.orbitalWave === 2 ? 1.35 : 1.75) / game.cfg.fireRateMul;
       const candidates = game.enemies.filter(e => !e.dead && !e.diving && e.type !== 'boss' && e.enterT >= 1);
       if (candidates.length > 0) {
         const pick = candidates[Math.floor(Math.random() * candidates.length)];
@@ -3396,7 +3396,7 @@
   }
 
   // =========================================================================
-  // Phase 6: XEVIOUS SURFACE RECON (地表探索・回転壁バキュラ・地上絵114514・アンドアジェネシス)
+  // Phase 6: SURFACE RECON (地表探索・回転壁回転銀色壁・地上絵114514・銀色浮遊要塞)
   // =========================================================================
   function updatePhase6(dt) {
     const p = game.player;
@@ -3428,8 +3428,8 @@
     for (const gt of game.groundTargets) {
       if (!gt.dead && Math.hypot(gt.x - sightX, gt.y - sightY) < 26) { lockedGround = true; break; }
     }
-    if (!lockedGround && game.andor && !game.andor.dead) {
-      const a = game.andor;
+    if (!lockedGround && game.citadel && !game.citadel.dead) {
+      const a = game.citadel;
       if (Math.hypot(a.x - sightX, a.y - sightY) < 42) lockedGround = true;
       for (const t of a.turrets) {
         if (t.alive && Math.hypot(a.x + t.ox - sightX, a.y + t.oy - sightY) < 28) lockedGround = true;
@@ -3466,8 +3466,8 @@
             }
           }
         }
-        if (game.andor && !game.andor.dead) {
-          const a = game.andor;
+        if (game.citadel && !game.citadel.dead) {
+          const a = game.citadel;
           for (const t of a.turrets) {
             if (!t.alive) continue;
             const tx = a.x + t.ox, ty = a.y + t.oy;
@@ -3493,16 +3493,16 @@
       }
     }
 
-    // 17秒後にアンドアジェネシス出現！
-    if (!game.andorSpawned && game.phaseTime >= 17) {
-      game.andorSpawned = true;
-      game.bannerText = 'WARNING!! ANDOR GENESIS!';
+    // 17秒後に銀色浮遊要塞出現！
+    if (!game.citadelSpawned && game.phaseTime >= 17) {
+      game.citadelSpawned = true;
+      game.bannerText = 'WARNING!! SILVER CITADEL!';
       game.bannerColor = '#00f0ff';
       game.bannerTimer = 2.4;
       sfx.seWarning();
       sfx.startBgm('boss');
       const bm = game.cfg.bossHpMul || 1.0;
-      game.andor = {
+      game.citadel = {
         x: W / 2,
         y: HUD_H - 90,
         targetY: HUD_H + 116,
@@ -3521,8 +3521,8 @@
       };
     }
 
-    // 銀色空中敵（トーロイド風）＆回転壁（バキュラ）のスポーン
-    if (!game.andorSpawned) {
+    // 銀色空中敵（回転円盤）＆回転壁（回転銀色壁）のスポーン
+    if (!game.citadelSpawned) {
       game.spawnTimer -= dt;
       if (game.spawnTimer <= 0) {
         game.spawnTimer = 1.25 / game.cfg.fireRateMul;
@@ -3538,11 +3538,11 @@
           });
         }
       }
-      // 回転する銀色の無敵壁（バキュラ）
-      game.bacuraTimer -= dt;
-      if (game.bacuraTimer <= 0) {
-        game.bacuraTimer = 2.6;
-        game.bacuras.push({
+      // 回転する銀色の無敵壁（回転銀色壁）
+      game.spinnerTimer -= dt;
+      if (game.spinnerTimer <= 0) {
+        game.spinnerTimer = 2.6;
+        game.spinners.push({
           x: 44 + Math.random() * (W - 88),
           y: HUD_H - 16,
           vy: 122,
@@ -3550,8 +3550,8 @@
           dead: false
         });
       }
-    } else if (game.andor && !game.andor.dead) {
-      const a = game.andor;
+    } else if (game.citadel && !game.citadel.dead) {
+      const a = game.citadel;
       if (a.hitFlash > 0) a.hitFlash -= dt;
       for (const t of a.turrets) if (t.hitFlash > 0) t.hitFlash -= dt;
       if (a.y < a.targetY) {
@@ -3579,7 +3579,7 @@
       if (a.turrets.every(t => !t.alive) && a.hp > 18) a.hp = 18;
     }
 
-    // 地上砲台（ログラム）更新
+    // 地上砲台（地上砲台）更新
     for (const gt of game.groundTargets) {
       if (gt.dead) continue;
       if (gt.hitFlash > 0) gt.hitFlash -= dt;
@@ -3593,8 +3593,8 @@
       if (gt.y > H + 30) gt.dead = true;
     }
 
-    // バキュラ（無敵回転壁）更新
-    for (const bc of game.bacuras) {
+    // 回転銀色壁（無敵回転壁）更新
+    for (const bc of game.spinners) {
       bc.y += bc.vy * dt;
       bc.phase += dt * 9.5;
       if (Math.abs(bc.x - p.x) < 20 && Math.abs(bc.y - p.y) < 12) hitPlayer();
@@ -3617,13 +3617,13 @@
       if (e.y > H + 30) e.dead = true;
     }
 
-    // 自機弾判定（バキュラは弾を弾く！）
+    // 自機弾判定（回転銀色壁は弾を弾く！）
     for (const b of game.bullets) {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       if (b.y < HUD_H - 16) { b.dead = true; continue; }
 
-      for (const bc of game.bacuras) {
+      for (const bc of game.spinners) {
         if (!bc.dead && Math.abs(b.x - bc.x) < 19 && Math.abs(b.y - bc.y) < 10) {
           b.dead = true;
           sfx.seArmorClank();
@@ -3648,8 +3648,8 @@
       }
       if (b.dead) continue;
 
-      if (game.andor && !game.andor.dead) {
-        const a = game.andor;
+      if (game.citadel && !game.citadel.dead) {
+        const a = game.citadel;
         let hit = false;
         for (const t of a.turrets) {
           if (!t.alive) continue;
@@ -3946,21 +3946,21 @@
   }
 
   // =========================================================================
-  // Phase 8 (SECRET): DARIUS ULTRA-WIDE FINAL BATTLESHIP《KING FOSSIL》
+  // Phase 8 (SECRET): ULTRA-WIDE FINAL BATTLESHIP《IMPERIAL AROWANA》
   // =========================================================================
   function updatePhase8(dt) {
     const p = game.player;
     game.scrollX += 240 * dt;
     for (const s of game.stars) s.x = (s.x - 260 * s.z * dt + W) % W;
 
-    if (game.dariusWarnTimer > 0) game.dariusWarnTimer = Math.max(0, game.dariusWarnTimer - dt);
+    if (game.wideWarnTimer > 0) game.wideWarnTimer = Math.max(0, game.wideWarnTimer - dt);
 
     p.trail.unshift({ x: p.x, y: p.y });
     if (p.trail.length > 14) p.trail.pop();
     const optPos = p.trail[p.trail.length - 1] || { x: p.x - 26, y: p.y };
 
-    const d = game.darius;
-    if (d && !d.battleActive && game.dariusWarnTimer <= 0 && d.x <= d.targetX) {
+    const d = game.arowana;
+    if (d && !d.battleActive && game.wideWarnTimer <= 0 && d.x <= d.targetX) {
       d.battleActive = true;
     }
     const battleStarted = !d || d.battleActive;
@@ -4233,11 +4233,11 @@
     };
   }
 
-  // リッチな背景描画（P1地球・P2ワープ・P4青い海1943・P5敵母星・P6紫の異星地表＆地上絵114514）
+  // リッチな背景描画（P1地球・P2ワープ・P4青い海海上戦・P5敵母星・P6紫の異星地表＆地上絵114514）
   function drawPhaseBackground() {
     const ph = game.phase;
 
-    // Phase 4: 宇宙人の精神攻撃（1942/1943風 リアル大海原テクスチャ＋流れる雲）
+    // Phase 4: 宇宙人の精神攻撃（海上戦 リアル大海原テクスチャ＋流れる雲）
     if (ph === 4) {
       const sy = game.scrollY;
       const oc = ART.bg_ocean;
@@ -4275,10 +4275,10 @@
       return;
     }
 
-    // Phase 6: ゼビウス風・リアル異星パープル地表＋謎の地上絵「114514」
+    // Phase 6: 地表探索・リアル異星パープル地表＋謎の地上絵「114514」
     if (ph === 6) {
       const sy = game.scrollY;
-      const xv = ART.bg_xevious;
+      const xv = ART.bg_surface;
       if (xv && xv.ready) {
         const th = Math.round(xv.norm.height * (W / xv.norm.width));
         const off = Math.floor(sy) % th;
@@ -4365,7 +4365,7 @@
       ctx.restore();
     }
 
-    // 星屑＆ワープスピードライン（Phase 2 専用：目に優しい光量のまま超高速ザナック疾走感！）
+    // 星屑＆ワープスピードライン（Phase 2 専用：目に優しい光量のまま超高速高速ワープ疾走感！）
     const isWarp = ph === 2;
     ctx.save();
     if (isWarp) ctx.globalAlpha = 0.44;
@@ -4423,8 +4423,8 @@
     ctx.restore();
   }
 
-  // 専用デザイン：隠しPhase 8 ダライアス風 最終魚型母艦《KING FOSSIL》
-  function drawDariusBoss(d) {
+  // 専用デザイン：隠しPhase 8 ウルトラワイド 最終魚型母艦《IMPERIAL AROWANA》
+  function drawArowanaBoss(d) {
     ctx.save();
     ctx.translate(Math.floor(d.x), Math.floor(d.y));
 
@@ -4571,7 +4571,7 @@
   }
 
   // 専用デザイン：Phase 3 八角形重装甲要塞（高精細アート＋開閉シャッター＆破壊演出）
-  function drawBosconianBase(base, sx, sy) {
+  function drawSpaceFortress(base, sx, sy) {
     ctx.save();
     ctx.translate(Math.floor(sx), Math.floor(sy));
 
@@ -4812,16 +4812,16 @@
       drawArt('zero_fighter', -34, -84 - bob * 0.5, 68, 56);
     } else if (sp === 3) {
       if (!drawArt('boss_fortress', -14, -46, 92, 92)) {
-        drawBosconianBase({ wx: 0, wy: 0, hitFlash: 0, shutterOpen: true, turrets: [] }, 28, 0);
+        drawSpaceFortress({ wx: 0, wy: 0, hitFlash: 0, shutterOpen: true, turrets: [] }, 28, 0);
       }
       if (!drawArt('fighter', -100, bob - 24, 52, 50)) drawSpr(SPR.fighter, -86, bob - 16, 36, 32);
     } else if (sp === 5) {
-      if (!drawArt('boss_galaga', -44, -84, 88, 74)) drawSpr(SPR.galagaBoss, -28, -68, 56, 34);
+      if (!drawArt('boss_flagship', -44, -84, 88, 74)) drawSpr(SPR.orbitalBoss, -28, -68, 56, 34);
       ctx.fillStyle = 'rgba(0,240,255,0.22)';
       ctx.fillRect(-20, -24, 40, 56);
       if (!drawArt('wingman', -24, -6 + bob * 0.5, 48, 46)) drawSpr(SPR.wingman, -18, -14 + bob * 0.5, 36, 32);
     } else if (sp === 6) {
-      drawArt('boss_andor', -52, -96, 104, 104);
+      drawArt('boss_citadel', -52, -96, 104, 104);
       drawArt('enemy_silver', -112, -32 + bob * 0.6, 36, 36);
       drawArt('enemy_silver', 76, -32 - bob * 0.6, 36, 36);
       if (!drawArt('fighter', -24, 24 + bob * 0.5, 48, 46)) drawSpr(SPR.fighter, -20, 24, 40, 36);
@@ -4836,7 +4836,7 @@
     } else if (sp === 8) {
       ctx.save();
       ctx.scale(0.75, 0.75);
-      drawDariusBoss({
+      drawArowanaBoss({
         x: 30, y: bob, hitFlash: 0, jawOpen: 0.4, beamWarn: 0, beamActive: 0,
         parts: [{ ox: -10, oy: -66, alive: true, hitFlash: 0 }, { ox: -22, oy: 56, alive: true, hitFlash: 0 }]
       });
@@ -5014,10 +5014,10 @@
       const bx = W - 128, by = 22, bw = 118, bh = 10;
       ctx.fillStyle = '#141d3d';
       ctx.fillRect(bx, by, bw, bh);
-      if (game.andor && !game.andor.dead) {
+      if (game.citadel && !game.citadel.dead) {
         ctx.strokeStyle = '#d8e8ff';
         ctx.strokeRect(bx, by, bw, bh);
-        const r = Math.max(0, game.andor.hp / game.andor.maxHp);
+        const r = Math.max(0, game.citadel.hp / game.citadel.maxHp);
         ctx.fillStyle = '#00f0ff';
         ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * r), bh - 2);
       } else {
@@ -5036,7 +5036,7 @@
       const ratio = game.mother.barrierHp > 0 ? (game.mother.barrierHp / game.mother.maxBarrierHp) : Math.max(0, game.mother.hp / game.mother.maxHp);
       ctx.fillStyle = game.mother.barrierHp > 0 ? '#00f0ff' : '#ff2a6d';
       ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * ratio), bh - 2);
-    } else if (game.phase === 8 && game.darius && !game.darius.dead) {
+    } else if (game.phase === 8 && game.arowana && !game.arowana.dead) {
       const bx = W - 240, by = 18, bw = 220, bh = 14;
       ctx.fillStyle = '#ff2a6d';
       ctx.fillText('IMPERIAL AROWANA', bx - 144, 21);
@@ -5044,7 +5044,7 @@
       ctx.fillRect(bx, by, bw, bh);
       ctx.strokeStyle = '#ff2a6d';
       ctx.strokeRect(bx, by, bw, bh);
-      const ratio = Math.max(0, game.darius.hp / game.darius.maxHp);
+      const ratio = Math.max(0, game.arowana.hp / game.arowana.maxHp);
       ctx.fillStyle = '#ff2a6d';
       ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * ratio), bh - 2);
     }
@@ -5124,7 +5124,7 @@
         if (d < minD) { minD = d; nearest = base; }
         const s = worldToScreen(base.wx, base.wy);
         if (s.x < -55 || s.x > W + 55 || s.y < HUD_H - 55 || s.y > H + 55) continue;
-        drawBosconianBase(base, s.x, s.y);
+        drawSpaceFortress(base, s.x, s.y);
       }
 
       if (nearest && minD > 140) {
@@ -5172,12 +5172,12 @@
         ctx.restore();
       }
     } else if (game.phase === 6) {
-      // Phase 6: ゼビウス風 地表探索＆アンドアジェネシス描画
-      // 地上砲台（ゼビウス風ログラム：高精細イラスト化）
+      // Phase 6: 地表探索 地表探索＆銀色浮遊要塞描画
+      // 地上砲台（地表探索地上砲台：高精細イラスト化）
       for (const gt of game.groundTargets) {
         ctx.save();
         ctx.translate(Math.floor(gt.x), Math.floor(gt.y));
-        if (!drawArt('turret_xevious', -14, -14, 28, 28, gt.hitFlash > 0)) {
+        if (!drawArt('turret_surface', -14, -14, 28, 28, gt.hitFlash > 0)) {
           ctx.fillStyle = gt.hitFlash > 0 ? '#ffffff' : '#6c7c98';
           ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#ff2a6d';
@@ -5186,15 +5186,15 @@
         ctx.restore();
       }
 
-      // アンドアジェネシス風 銀色浮遊要塞
-      if (game.andor && !game.andor.dead) {
-        const a = game.andor;
+      // 銀色浮遊要塞風 銀色浮遊要塞
+      if (game.citadel && !game.citadel.dead) {
+        const a = game.citadel;
         ctx.save();
         ctx.translate(Math.floor(a.x), Math.floor(a.y));
         // 地表に落ちる巨大な影（浮遊感！）
         ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
         ctx.beginPath(); ctx.arc(14, 18, 70, 0, Math.PI * 2); ctx.fill();
-        if (!drawArt('boss_andor', -76, -76, 152, 152, a.hitFlash > 0)) {
+        if (!drawArt('boss_citadel', -76, -76, 152, 152, a.hitFlash > 0)) {
           ctx.fillStyle = a.hitFlash > 0 ? '#ffffff' : '#b8c4d8';
           ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill();
         }
@@ -5229,7 +5229,7 @@
       const sightY = Math.max(HUD_H + 26, p.y - 96);
       let isLock = false;
       for (const gt of game.groundTargets) if (!gt.dead && Math.hypot(gt.x - sightX, gt.y - sightY) < 26) isLock = true;
-      if (game.andor && !game.andor.dead && Math.hypot(game.andor.x - sightX, game.andor.y - sightY) < 76) isLock = true;
+      if (game.citadel && !game.citadel.dead && Math.hypot(game.citadel.x - sightX, game.citadel.y - sightY) < 76) isLock = true;
       ctx.save();
       ctx.strokeStyle = isLock ? '#ff2a6d' : '#22ff66';
       ctx.lineWidth = isLock ? 2.2 : 1.5;
@@ -5242,8 +5242,8 @@
       ctx.stroke();
       ctx.restore();
 
-      // バキュラ（クルクル縦回転する無敵の銀色板！）
-      for (const bc of game.bacuras) {
+      // 回転銀色壁（クルクル縦回転する無敵の銀色板！）
+      for (const bc of game.spinners) {
         const scaleY = Math.cos(bc.phase);
         const h = Math.max(2.5, Math.abs(scaleY) * 14);
         const shine = Math.floor(175 + Math.abs(scaleY) * 80);
@@ -5376,32 +5376,32 @@
         ctx.restore();
       }
     } else if (game.phase === 8) {
-      // 隠しPhase 8: ダライアス風ウルトラワイド最終戦描画
-      if (game.darius && !game.darius.dead) {
+      // 隠しPhase 8: ウルトラワイドウルトラワイド最終戦描画
+      if (game.arowana && !game.arowana.dead) {
         // 噛みつき突進の赤い警告帯
-        if (game.darius.chargeState === 'warn') {
+        if (game.arowana.chargeState === 'warn') {
           ctx.save();
           ctx.fillStyle = 'rgba(255, 42, 109, 0.22)';
-          ctx.fillRect(0, game.darius.y - 42, game.darius.x, 84);
+          ctx.fillRect(0, game.arowana.y - 42, game.arowana.x, 84);
           ctx.strokeStyle = '#ff2a6d';
           ctx.setLineDash([12, 8]);
           ctx.beginPath();
-          ctx.moveTo(0, game.darius.y); ctx.lineTo(game.darius.x - 80, game.darius.y);
+          ctx.moveTo(0, game.arowana.y); ctx.lineTo(game.arowana.x - 80, game.arowana.y);
           ctx.stroke();
           ctx.restore();
         }
         // OVERDRIVE オーラ
-        if (game.darius.phase2) {
+        if (game.arowana.phase2) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const og = ctx.createRadialGradient(game.darius.x, game.darius.y, 24, game.darius.x, game.darius.y, 145);
+          const og = ctx.createRadialGradient(game.arowana.x, game.arowana.y, 24, game.arowana.x, game.arowana.y, 145);
           og.addColorStop(0, 'rgba(255, 42, 109, 0.32)');
           og.addColorStop(1, 'rgba(255, 42, 109, 0)');
           ctx.fillStyle = og;
-          ctx.beginPath(); ctx.arc(game.darius.x, game.darius.y, 145, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(game.arowana.x, game.arowana.y, 145, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
-        drawDariusBoss(game.darius);
+        drawArowanaBoss(game.arowana);
       }
 
       // 撃ち落とせる追尾メカ魚雷（バイオフィッシュ）描画
@@ -5436,11 +5436,11 @@
         ctx.restore();
       }
 
-      // ダライアス名物 WARNING!! 巨大サイレン警告オーバーレイ
-      if (game.dariusWarnTimer > 0) {
+      // ウルトラワイド名物 WARNING!! 巨大サイレン警告オーバーレイ
+      if (game.wideWarnTimer > 0) {
         const pulse = 0.65 + Math.sin(game.time * 10) * 0.35;
         ctx.save();
-        ctx.globalAlpha = Math.min(1, game.dariusWarnTimer) * pulse;
+        ctx.globalAlpha = Math.min(1, game.wideWarnTimer) * pulse;
         ctx.fillStyle = 'rgba(80, 0, 18, 0.72)';
         ctx.fillRect(0, H / 2 - 44, W, 88);
         ctx.strokeStyle = '#ff2a6d';
@@ -5498,8 +5498,8 @@
             ctx.restore();
             if (!drawArt('wingman', e.x - 13, e.y + 18, 26, 26)) drawSpr(SPR.wingman, e.x - 10, e.y + 18, 20, 18);
           }
-          if (!drawArt('boss_galaga', e.x - 24, e.y - 20, 48, 42, e.hitFlash > 0)) {
-            drawSpr(SPR.galagaBoss, e.x - 14, e.y - 10, 28, 20, e.hitFlash > 0);
+          if (!drawArt('boss_flagship', e.x - 24, e.y - 20, 48, 42, e.hitFlash > 0)) {
+            drawSpr(SPR.orbitalBoss, e.x - 14, e.y - 10, 28, 20, e.hitFlash > 0);
           }
         } else {
           let artKey = 'enemy_red';
