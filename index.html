@@ -368,11 +368,6 @@
     <canvas id="gameCanvas" width="360" height="640"></canvas>
     <div id="crtLayer" class="crt-layer"></div>
 
-    <button id="btnBurst" class="burst-btn hidden" aria-label="Emergency Burst">
-      <span>BURST</span>
-      <span id="burstPct" style="font-size:7px; margin-top:3px;">100%</span>
-    </button>
-
     <!-- タイトル画面 -->
     <div id="titleOverlay" class="overlay">
       <div class="title-logo">STAR CHRONICLE</div>
@@ -385,18 +380,17 @@
         <button class="diff-btn" data-diff="maniac">MANIAC</button>
       </div>
 
-      <button id="btnStoryStart" class="btn-primary">STORY START</button>
-
       <div class="phase-select-label">- PHASE SELECT -</div>
       <div class="phase-select-row">
         <select id="phaseSelect" class="phase-select" aria-label="Phase Select"></select>
-        <button id="btnPhaseGo" class="phase-go-btn">GO</button>
       </div>
+
+      <button id="btnStart" class="btn-primary">START</button>
 
       <div class="guide-box">
         <div><span class="cy">操作:</span> ドラッグ移動(P3仮想スティック) / WASD・矢印</div>
-        <div><span class="yl">連射:</span> 全フェーズフルオート · <span class="pk">X/Shift:</span> BURST</div>
-        <div><span class="cy">極意:</span> 敵弾にかする(GRAZE)とBURST急速チャージ！</div>
+        <div><span class="yl">連射:</span> 全フェーズ快適フルオート連射</div>
+        <div><span class="pk">BOMB:</span> 敵撃破で落ちる [B] アイテムで全体ボム発動！</div>
       </div>
     </div>
 
@@ -425,7 +419,7 @@
     </div>
   </div>
 
-  <div class="footer-tip">MOBILE: DRAG / VIRTUAL STICK + BURST | PC: WASD/ARROWS + X/SHIFT</div>
+  <div class="footer-tip">MOBILE: DRAG / VIRTUAL STICK | PC: WASD / ARROWS · AUTO-FIRE</div>
 </div>
 
 <script>
@@ -505,7 +499,6 @@
   const cabinetEl = document.querySelector('.cabinet');
   const screenWrapEl = document.querySelector('.screen-wrap');
   const phaseSelect = document.getElementById('phaseSelect');
-  const btnPhaseGo = document.getElementById('btnPhaseGo');
 
   function setWideMode(isWide) {
     const targetW = isWide ? 720 : 360;
@@ -536,9 +529,7 @@
   const btnAudio = document.getElementById('btnAudio');
   const btnCrt = document.getElementById('btnCrt');
   const btnPause = document.getElementById('btnPause');
-  const btnBurst = document.getElementById('btnBurst');
-  const burstPct = document.getElementById('burstPct');
-  const btnStoryStart = document.getElementById('btnStoryStart');
+  const btnStart = document.getElementById('btnStart');
   const btnContinue = document.getElementById('btnContinue');
   const btnGoTitle = document.getElementById('btnGoTitle');
   const btnPlayAgain = document.getElementById('btnPlayAgain');
@@ -551,11 +542,11 @@
     1: 'ORBITAL DEFENSE',
     2: 'ZANAC WARP',
     3: 'FRONTIER FORTRESS',
-    4: 'WARP PURSUIT',
+    4: 'PSYCHIC OCEAN 1943',
     5: 'RESCUE WINGMAN',
     6: 'SURFACE RECON',
     7: 'FINAL ASSAULT',
-    8: 'SECRET: KING FOSSIL'
+    8: 'SECRET: IMPERIAL AROWANA'
   };
 
   function refreshTitleMeta() {
@@ -624,24 +615,24 @@
     },
     4: {
       tag: 'PHASE 3 -> 4',
-      sender: 'WARNING ALERT',
+      sender: 'PSYCHIC ALERT',
       senderCol: '#ff2a6d',
-      title: 'WARP PURSUIT',
-      text: '前線要塞は沈黙。再び敵母星へワープ開始！……警告！敵の追撃戦艦がワープ空間へ侵入。後方より接近中。装備を切り替え、撃退せよ！'
+      title: 'PSYCHIC OCEAN 1943',
+      text: '前線要塞は沈黙。再ワープ中、宇宙人が地球人の戦史記憶を突く「精神攻撃」を仕掛けてきた！眼下は青い海、機体は零戦に――後方より迫る巨大爆撃機B-29を撃破し、幻覚を打ち破れ！'
     },
     5: {
       tag: 'PHASE 4 -> 5',
       sender: 'SOS SIGNAL',
       senderCol: '#00f0ff',
       title: 'RESCUE WINGMAN',
-      text: '追撃戦艦を撃破し、ついに敵母星の軌道上へ到達。先行していた地球の僚機が、敵のトラクタービームに捕獲されている！敵編隊を撃破し、仲間を救出せよ！'
+      text: '精神攻撃を打ち破り、現実の敵母星軌道上へ帰還！先行していた地球の僚機が、敵のトラクタービームに捕獲されている！敵編隊を撃破し、仲間を救出せよ！'
     },
     6: {
       tag: 'PHASE 5 -> 6',
       sender: 'SURFACE RECON',
       senderCol: '#d8e8ff',
       title: 'XEVIOUS SURFACE',
-      text: '僚機との合体に成功！だが敵母星は厚い雲に覆われている。マザーの所在地を特定するため僚機と二手に分かれ地表へ降下！銀色の機械群と浮遊要塞を突破せよ！'
+      text: '僚機との合体に成功！だが敵母星は厚い雲に覆われている。マザーの所在地を特定するため僚機と二手に分かれ紫の地表へ降下！銀色の機械群と浮遊要塞を突破せよ！'
     },
     7: {
       tag: 'PHASE 6 -> 7',
@@ -654,8 +645,8 @@
       tag: 'SECRET PHASE 8 · WARNING!!',
       sender: 'HARDLINER FLAGSHIP',
       senderCol: '#ff2a6d',
-      title: 'KING FOSSIL',
-      text: '『地球人に負けるなど認めんぞ！！』――沈黙したマザーの奥から、敵主戦派の最終魚型母艦が宇宙空間へ浮上！ワイドスクリーンへ拡張、真の最終決戦だ！！'
+      title: 'IMPERIAL AROWANA',
+      text: '『地球人に負けるなど認めんぞ！！』――沈黙したマザーの奥から、敵主戦派の最終魚型母艦《IMPERIAL AROWANA》が宇宙空間へ浮上！ワイドスクリーンへ拡張、真の最終決戦だ！！'
     },
     9: {
       tag: 'ENDING',
@@ -1373,18 +1364,23 @@
   const ART_MANIFEST = {
     fighter: 'assets/fighter.png',
     wingman: 'assets/wingman.png',
+    zero_fighter: 'assets/zero_fighter.png',
     ufo: 'assets/ufo.png',
     enemy_red: 'assets/enemy_red.png',
     enemy_green: 'assets/enemy_green.png',
     enemy_raider: 'assets/enemy_raider.png',
     enemy_silver: 'assets/enemy_silver.png',
+    enemy_grumman: 'assets/enemy_grumman.png',
+    enemy_p38: 'assets/enemy_p38.png',
     boss_galaga: 'assets/boss_galaga.png',
     boss_fortress: 'assets/boss_fortress.png',
     boss_dreadnought: 'assets/boss_dreadnought.png',
+    boss_b29: 'assets/boss_b29.png',
     boss_andor: 'assets/boss_andor.png',
     boss_mother: 'assets/boss_mother.png',
-    boss_darius: 'assets/boss_darius.png',
+    boss_arowana: 'assets/boss_arowana.png',
     torpedo_fish: 'assets/torpedo_fish.png',
+    turret_xevious: 'assets/turret_xevious.png',
     turret_cave: 'assets/turret_cave.png',
     bg_earth: 'assets/bg_earth.png',
     bg_planet: 'assets/bg_planet.png'
@@ -1534,9 +1530,11 @@
       ufoCaptured: false,
 
       // Phase 2 & 4
-      warpDuration: 26,
+      warpDuration: 16,
       spawnTimer: 0.5,
       boxTimer: 2.2,
+      frontBoss: null,
+      frontBossSpawned: false,
       rearWarnings: [],
       rearBoss: null,
       rearBossSpawned: false,
@@ -1589,7 +1587,6 @@
     game.storyDone = false;
     game.storyTimer = 0;
     appState = 'story';
-    btnBurst.classList.add('hidden');
     titleOverlay.classList.add('hidden');
     gameoverOverlay.classList.add('hidden');
     endingOverlay.classList.add('hidden');
@@ -1623,9 +1620,9 @@
         <div style="color:#ffe600; font-size:15px; margin:4px 0;">${game.score}</div>
         <div style="color:#22ff66; font-size:8px;">GRAZE: ${game.grazeCount} · MAX CHAIN: ${game.maxChain}</div>
         <div style="color:${clearedSecret ? '#ff2a6d' : '#00f0ff'}; font-size:8.5px; margin-top:6px;">
-          ${clearedSecret ? 'TRUE ENDING · KING FOSSIL DEFEATED!!' : 'ALL 7 PHASES CLEARED!'}
+          ${clearedSecret ? 'TRUE ENDING · IMPERIAL AROWANA DEFEATED!!' : 'ALL 7 PHASES CLEARED!'}
         </div>
-        ${!clearedSecret ? '<div style="font-family:\'DotGothic16\',monospace; font-size:11px; color:#ffe600; margin-top:6px;">HINT: P7をノーダメージ(RANK S)で撃破すると真の最終決戦が…？</div>' : ''}
+        ${!clearedSecret ? '<div style="font-family:\'DotGothic16\',monospace; font-size:11px; color:#ffe600; margin-top:6px;">HINT: P7をRANK A以上(1被弾以内)で撃破すると真の最終決戦が…？</div>' : ''}
       `;
       endingOverlay.classList.remove('hidden');
       refreshTitleMeta();
@@ -1680,6 +1677,8 @@
     game.particles = [];
     game.rings = [];
     game.popups = [];
+    game.frontBoss = null;
+    game.frontBossSpawned = false;
     game.rearWarnings = [];
     game.rearBoss = null;
     game.rearBossSpawned = false;
@@ -1748,7 +1747,7 @@
     } else if (num === 2) {
       p.x = W / 2;
       p.y = H - 96;
-      game.warpDuration = 26;
+      game.warpDuration = 16;
       game.spawnTimer = 0.45;
       game.boxTimer = 1.9;
       sfx.startBgm('zanac');
@@ -1914,27 +1913,25 @@
     }
 
     appState = 'playing';
-    btnBurst.classList.remove('hidden');
   }
 
   // =========================================================================
-  // 7. 入力ハンドリング
+  // 7. 入力ハンドリング＆ドロップBOMB発動
   // =========================================================================
-  function triggerBurst() {
-    if (appState !== 'playing' || game.bossDying) return;
-    const p = game.player;
-    if (p.burstEnergy < 100) return;
+  function maybeDropBomb(x, y, isWorld = false) {
+    if (Math.random() < 0.12) {
+      game.items.push({ x, y, vy: isWorld ? 0 : 95, type: 'B', isWorld, life: 9.0 });
+    }
+  }
 
-    p.burstEnergy = 0;
+  function activateBomb(px, py, isWorld = false) {
+    if (appState !== 'playing' || game.bossDying) return;
     game.burstFlash = 0.48;
     game.shake = 13;
     sfx.seBurst();
 
-    const isWorld = game.phase === 3;
-    const px = isWorld ? p.wx : p.x;
-    const py = isWorld ? p.wy : p.y;
-    spawnRing(px, py, 12, 210, '#00f0ff', 0.42, isWorld);
-    spawnRing(px, py, 8, 140, '#ffe600', 0.32, isWorld);
+    spawnRing(px, py, 12, 220, '#00f0ff', 0.42, isWorld);
+    spawnRing(px, py, 8, 145, '#ffe600', 0.32, isWorld);
 
     for (const eb of game.eBullets) {
       if (!eb.dead) {
@@ -1944,7 +1941,7 @@
     }
     for (const e of game.enemies) {
       if (e.dead) continue;
-      e.hp -= 6;
+      e.hp -= 8;
       e.hitFlash = 0.12;
       if (e.hp <= 0) {
         e.dead = true;
@@ -1954,32 +1951,25 @@
         addScore(e.score, ex, ey, '#00f0ff', isWorld, true);
       }
     }
+    if (game.frontBoss && !game.frontBoss.dead) {
+      game.frontBoss.hp -= 16; game.frontBoss.hitFlash = 0.15;
+    }
     if (game.rearBoss && !game.rearBoss.dead) {
-      game.rearBoss.hp -= 16;
-      game.rearBoss.hitFlash = 0.15;
+      game.rearBoss.hp -= 16; game.rearBoss.hitFlash = 0.15;
     }
     if (game.andor && !game.andor.dead) {
-      game.andor.hp -= 16;
-      game.andor.hitFlash = 0.15;
+      game.andor.hp -= 16; game.andor.hitFlash = 0.15;
     }
     if (game.mother && !game.mother.dead) {
       if (game.mother.barrierHp > 0) game.mother.barrierHp = Math.max(0, game.mother.barrierHp - 18);
       else game.mother.hp -= 16;
       game.mother.hitFlash = 0.15;
     }
-    if (game.darius && !game.darius.dead) {
-      game.darius.hp -= 18;
-      game.darius.hitFlash = 0.15;
+    if (game.darius && !game.darius.dead && game.dariusWarnTimer <= 0 && game.darius.x <= game.darius.targetX) {
+      game.darius.hp -= 22; game.darius.hitFlash = 0.15;
     }
-    game.popups.push({ x: px, y: py - 20, text: 'BURST!!', color: '#00f0ff', life: 0.9, isWorld });
+    game.popups.push({ x: px, y: py - 20, text: 'BOMB!!', color: '#ff2a6d', life: 0.95, isWorld });
   }
-
-  btnBurst.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    sfx.init();
-    triggerBurst();
-  });
 
   canvas.addEventListener('pointerdown', (e) => {
     sfx.init();
@@ -2061,9 +2051,6 @@
     }
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     else if (e.code === 'KeyM') toggleAudio();
-    else if ((e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && appState === 'playing' && !e.repeat) {
-      triggerBurst();
-    }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -2078,13 +2065,11 @@
     if (appState === 'playing') {
       appState = 'paused';
       pauseOverlay.classList.remove('hidden');
-      btnBurst.classList.add('hidden');
       sfx.stopBgm();
     } else if (appState === 'paused') {
       appState = 'playing';
       pauseOverlay.classList.add('hidden');
-      btnBurst.classList.remove('hidden');
-      const isBoss = (game.phase === 4 && game.rearBoss) || (game.phase === 6 && game.andor) || (game.phase === 7 && game.mother);
+      const isBoss = (game.phase === 2 && game.frontBoss) || (game.phase === 4 && game.rearBoss) || (game.phase === 6 && game.andor) || (game.phase === 7 && game.mother);
       const trackMap = { 1: 'invader', 2: 'zanac', 3: 'bosco', 4: 'pursuit', 5: 'galaga', 6: 'xevious', 7: 'final', 8: 'darius' };
       sfx.startBgm(isBoss ? 'boss' : trackMap[game.phase]);
     }
@@ -2097,7 +2082,6 @@
     gameoverOverlay.classList.add('hidden');
     endingOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
-    btnBurst.classList.add('hidden');
     titleOverlay.classList.remove('hidden');
     refreshTitleMeta();
   }
@@ -2121,7 +2105,7 @@
     initPhase(game.phase);
   });
   btnPauseTitle.addEventListener('click', backToTitle);
-  btnStoryStart.addEventListener('click', () => startSession(1));
+  btnStart.addEventListener('click', () => startSession(Number(phaseSelect.value) || 1));
   btnContinue.addEventListener('click', () => {
     gameoverOverlay.classList.add('hidden');
     initPhase(game.phase);
@@ -2129,10 +2113,6 @@
   btnGoTitle.addEventListener('click', backToTitle);
   btnPlayAgain.addEventListener('click', () => startSession(1));
   btnEndTitle.addEventListener('click', backToTitle);
-
-  if (btnPhaseGo && phaseSelect) {
-    btnPhaseGo.addEventListener('click', () => startSession(Number(phaseSelect.value) || 1));
-  }
 
   // =========================================================================
   // 8. 共通ヘルパー（コンボ・グレイズ・多段階爆発・ボス誘爆・リザルト）
@@ -2239,7 +2219,6 @@
       sfx.seGameOver();
       spawnExplosion(px, py, true, isWorld);
       appState = 'gameover';
-      btnBurst.classList.add('hidden');
       gameoverStats.innerHTML = `
         <div>PHASE ${game.phase} FAILED (${game.cfg.label})</div>
         <div style="color:#ffe600; margin-top:4px;">SCORE: ${game.score}</div>
@@ -2284,13 +2263,12 @@
     };
     game.phaseClearTimer = 0;
     appState = 'phaseClear';
-    btnBurst.classList.add('hidden');
   }
 
   function finishPhaseClear() {
     if (game.phase === 7) {
-      // マザーコンピューターをランクS（ノーダメージ）撃破で隠しPhase 8（ダライアス）突入！
-      if (game.phaseResult && game.phaseResult.rank === 'S') {
+      // マザーコンピューターをランクA以上（1被弾以内）撃破で隠しPhase 8（IMPERIAL AROWANA）突入！
+      if (game.phaseResult && (game.phaseResult.rank === 'S' || game.phaseResult.rank === 'A')) {
         saveData.secretUnlocked = true;
         persistSave();
         openStory(8);
@@ -2407,11 +2385,6 @@
     const p = game.player;
     p.bank *= Math.pow(0.002, dt);
     if (p.invTimer > 0) p.invTimer = Math.max(0, p.invTimer - dt);
-    p.burstEnergy = Math.min(100, p.burstEnergy + dt * (game.cfg.burstRate || 5.0));
-
-    const pct = Math.floor(p.burstEnergy);
-    burstPct.textContent = pct >= 100 ? 'READY' : `${pct}%`;
-    btnBurst.classList.toggle('ready', pct >= 100);
 
     if (game.phase !== 3) {
       let kx = 0, ky = 0;
@@ -2434,6 +2407,47 @@
     else if (game.phase === 6) updatePhase6(dt);
     else if (game.phase === 7) updatePhase7(dt);
     else if (game.phase === 8) updatePhase8(dt);
+
+    // 全フェーズ共通：ドロップアイテム（BOMBアイテム含む）の移動＆取得処理
+    const isWorld = game.phase === 3;
+    const px = isWorld ? p.wx : p.x;
+    const py = isWorld ? p.wy : p.y;
+    for (let i = game.items.length - 1; i >= 0; i--) {
+      const it = game.items[i];
+      if (it.life !== undefined) {
+        it.life -= dt;
+        if (it.life <= 0) { game.items.splice(i, 1); continue; }
+      }
+      if (!it.isWorld) {
+        if (game.phase === 7 || game.phase === 8) it.x -= 95 * dt;
+        else it.y += (it.vy || 105) * dt;
+      }
+      const d = it.isWorld
+        ? Math.hypot(wrapDelta(it.x, px), wrapDelta(it.y, py))
+        : Math.hypot(it.x - px, it.y - py);
+      if (d < 23) {
+        if (it.type === 'B') {
+          activateBomb(px, py, isWorld);
+        } else if (it.type === '+') {
+          sfx.sePowerUp();
+          p.shields = Math.min(p.maxShields, p.shields + 1);
+          game.popups.push({ x: it.x, y: it.y - 12, text: 'SHIELD +1', color: '#22ff66', life: 0.9, isWorld });
+        } else if (p.equip === it.type && p.equipLv < 3) {
+          p.equipLv++;
+          sfx.seLevelUp();
+          game.popups.push({ x: it.x, y: it.y - 14, text: `${EQUIP_INFO[it.type].name} LV${p.equipLv}!`, color: '#ffe600', life: 1.0, isWorld });
+        } else {
+          sfx.sePowerUp();
+          p.equip = it.type;
+          if (p.equipLv < 1) p.equipLv = 1;
+          game.popups.push({ x: it.x, y: it.y - 12, text: `${EQUIP_INFO[it.type].name} LV${p.equipLv}`, color: EQUIP_INFO[it.type].col, life: 0.9, isWorld });
+        }
+        addScore(500, it.x, it.y, '#ffe600', isWorld, false);
+        game.items.splice(i, 1);
+        continue;
+      }
+      if (!it.isWorld && (it.y > H + 26 || it.x < -26)) game.items.splice(i, 1);
+    }
 
     game.bullets = game.bullets.filter(b => !b.dead);
     game.eBullets = game.eBullets.filter(b => !b.dead);
@@ -2483,7 +2497,6 @@
         sfx.stopBgm();
         sfx.seGameOver();
         appState = 'gameover';
-        btnBurst.classList.add('hidden');
         gameoverStats.innerHTML = `
           <div style="color:#ff2a6d;">TECH CAPTURE FAILED!</div>
           <div style="font-family:'DotGothic16',monospace; font-size:12px; line-height:1.55; color:#d6e4ff; margin:8px 0;">
@@ -2560,7 +2573,7 @@
           sfx.seExplode(false);
           spawnExplosion(e.x, e.y, false, false);
           addScore(e.score, e.x, e.y, '#22ff66', false, true);
-          p.burstEnergy = Math.min(100, p.burstEnergy + 5);
+          maybeDropBomb(e.x, e.y, false);
           break;
         }
       }
@@ -2592,54 +2605,125 @@
   }
 
   // =========================================================================
-  // Phase 2: ZANAC WARP 1 (武器レベルアップ Lv1〜Lv3 搭載)
+  // Phase 2: ZANAC WARP 1 + 前方宇宙戦艦 DREADNOUGHT
   // =========================================================================
   function updatePhase2(dt) {
+    const p = game.player;
     game.scrollY += 740 * dt;
     for (const s of game.stars) {
       s.y += 780 * s.z * 0.65 * dt;
       if (s.y > H) { s.y = -14; s.x = Math.random() * W; }
     }
 
-    if (game.phaseTime >= game.warpDuration) { clearCurrentPhase(); return; }
-
     fireZanacWeapons(dt, false);
 
-    game.spawnTimer -= dt;
-    if (game.spawnTimer <= 0) {
-      game.spawnTimer = (1.18 + Math.random() * 0.4) / game.cfg.fireRateMul;
-      const pattern = Math.floor(Math.random() * 3);
-      if (pattern === 0) {
-        const cx = 70 + Math.random() * (W - 140);
-        for (let i = -2; i <= 2; i++) {
-          game.enemies.push({
-            type: 'enemyRed', fromBottom: false, baseX: cx + i * 24, x: cx + i * 24,
-            y: HUD_H - 12 - Math.abs(i) * 20, vx: 0, vy: 205, hp: 1.5, hitFlash: 0, score: 250, t: 0, dead: false
-          });
-        }
-      } else if (pattern === 1) {
-        const sx = 70 + Math.random() * (W - 140);
-        for (let i = 0; i < 4; i++) {
-          game.enemies.push({
-            type: 'enemyGreen', fromBottom: false, baseX: sx, x: sx,
-            y: HUD_H - 12 - i * 28, vx: 0, vy: 175, hp: 2.2, hitFlash: 0, score: 320, t: i * 0.25, dead: false
-          });
-        }
-      } else {
-        const fromLeft = Math.random() < 0.5;
-        for (let i = 0; i < 3; i++) {
-          game.enemies.push({
-            type: 'enemyRaider', fromBottom: false, baseX: fromLeft ? 30 : W - 30,
-            x: fromLeft ? 30 - i * 16 : W - 30 + i * 16, y: HUD_H - 12 - i * 24,
-            vx: fromLeft ? 78 : -78, vy: 195, hp: 2.5, hitFlash: 0, score: 380, t: 0, dead: false
-          });
+    // 16秒後に前方から宇宙戦艦（Dreadnought）が出現！
+    if (!game.frontBossSpawned && game.phaseTime >= game.warpDuration) {
+      game.frontBossSpawned = true;
+      game.bannerText = 'WARNING!! DREADNOUGHT AHEAD!';
+      game.bannerColor = '#ff2a6d';
+      game.bannerTimer = 2.4;
+      sfx.seWarning();
+      sfx.startBgm('boss');
+      const bm = game.cfg.bossHpMul || 1.0;
+      game.frontBoss = {
+        x: W / 2,
+        y: HUD_H - 92,
+        targetY: HUD_H + 86,
+        vx: 72,
+        hp: Math.round(88 * bm),
+        maxHp: Math.round(88 * bm),
+        phase2: false,
+        hitFlash: 0,
+        fireTimer: 1.3,
+        spiralAngle: 0,
+        turrets: [
+          { ox: -48, oy: 12, hp: Math.round(18 * bm), alive: true, hitFlash: 0 },
+          { ox: 48, oy: 12, hp: Math.round(18 * bm), alive: true, hitFlash: 0 }
+        ],
+        dead: false
+      };
+    }
+
+    if (!game.frontBossSpawned) {
+      game.spawnTimer -= dt;
+      if (game.spawnTimer <= 0) {
+        game.spawnTimer = (1.18 + Math.random() * 0.4) / game.cfg.fireRateMul;
+        const pattern = Math.floor(Math.random() * 3);
+        if (pattern === 0) {
+          const cx = 70 + Math.random() * (W - 140);
+          for (let i = -2; i <= 2; i++) {
+            game.enemies.push({
+              type: 'enemyRed', fromBottom: false, baseX: cx + i * 24, x: cx + i * 24,
+              y: HUD_H - 12 - Math.abs(i) * 20, vx: 0, vy: 205, hp: 1.5, hitFlash: 0, score: 250, t: 0, dead: false
+            });
+          }
+        } else if (pattern === 1) {
+          const sx = 70 + Math.random() * (W - 140);
+          for (let i = 0; i < 4; i++) {
+            game.enemies.push({
+              type: 'enemyGreen', fromBottom: false, baseX: sx, x: sx,
+              y: HUD_H - 12 - i * 28, vx: 0, vy: 175, hp: 2.2, hitFlash: 0, score: 320, t: i * 0.25, dead: false
+            });
+          }
+        } else {
+          const fromLeft = Math.random() < 0.5;
+          for (let i = 0; i < 3; i++) {
+            game.enemies.push({
+              type: 'enemyRaider', fromBottom: false, baseX: fromLeft ? 30 : W - 30,
+              x: fromLeft ? 30 - i * 16 : W - 30 + i * 16, y: HUD_H - 12 - i * 24,
+              vx: fromLeft ? 78 : -78, vy: 195, hp: 2.5, hitFlash: 0, score: 380, t: 0, dead: false
+            });
+          }
         }
       }
+    } else if (game.frontBoss && !game.frontBoss.dead) {
+      const fb = game.frontBoss;
+      if (fb.hitFlash > 0) fb.hitFlash -= dt;
+      for (const t of fb.turrets) if (t.hitFlash > 0) t.hitFlash -= dt;
+      if (!fb.phase2 && (fb.hp < fb.maxHp * 0.5 || fb.turrets.every(t => !t.alive))) {
+        fb.phase2 = true;
+        game.bannerText = 'DREADNOUGHT OVERDRIVE!!';
+        game.bannerColor = '#ffe600';
+        game.bannerTimer = 1.8;
+        sfx.seWarning();
+        spawnRing(fb.x, fb.y, 12, 110, '#ff2a6d', 0.4, false);
+      }
+      if (fb.y < fb.targetY) {
+        fb.y += 62 * dt;
+      } else {
+        fb.x += fb.vx * (fb.phase2 ? 1.35 : 1) * dt;
+        if (fb.x < 78 || fb.x > W - 78) fb.vx *= -1;
+        fb.fireTimer -= dt;
+        if (fb.fireTimer <= 0) {
+          fb.fireTimer = (fb.phase2 ? 0.95 : 1.38) / game.cfg.fireRateMul;
+          for (const t of fb.turrets) {
+            if (!t.alive) continue;
+            const tx = fb.x + t.ox, ty = fb.y + t.oy;
+            const a = Math.atan2(p.y - ty, p.x - tx);
+            fireEnemyBullet(tx, ty, Math.cos(a) * 135, Math.sin(a) * 135, false, '#ff8800');
+          }
+          if (fb.phase2) {
+            fb.spiralAngle += 0.25;
+            const spread = game.cfg.extraSpread ? [-0.52, -0.26, 0, 0.26, 0.52] : [-0.3, 0, 0.3];
+            spread.forEach(da => {
+              const a = Math.PI / 2 + da + Math.sin(fb.spiralAngle) * 0.2;
+              fireEnemyBullet(fb.x, fb.y + 20, Math.cos(a) * 132, Math.sin(a) * 132, false, '#00f0ff');
+            });
+          } else {
+            [-0.26, 0, 0.26].forEach(da => {
+              const a = Math.PI / 2 + da;
+              fireEnemyBullet(fb.x, fb.y + 18, Math.cos(a) * 124, Math.sin(a) * 124, false, '#ff2a6d');
+            });
+          }
+        }
+      }
+      if (Math.abs(p.x - fb.x) < 44 && Math.abs(p.y - fb.y) < 28) hitPlayer();
     }
 
     game.boxTimer -= dt;
     if (game.boxTimer <= 0) {
-      game.boxTimer = 2.8;
+      game.boxTimer = game.frontBossSpawned ? 5.2 : 2.8;
       game.boxes.push({ x: 50 + Math.random() * (W - 100), y: HUD_H - 10, hp: 2, hitFlash: 0, dead: false });
     }
 
@@ -2707,7 +2791,7 @@
 
     for (const b of game.bullets) {
       if (b.kind === '3') {
-        let best = game.rearBoss && !game.rearBoss.dead ? game.rearBoss : null;
+        let best = (game.frontBoss && !game.frontBoss.dead) ? game.frontBoss : ((game.rearBoss && !game.rearBoss.dead) ? game.rearBoss : null);
         let minD = best ? Math.hypot(best.x - b.x, best.y - b.y) : 999;
         for (const e of game.enemies) {
           if (e.dead) continue;
@@ -2734,7 +2818,7 @@
             sfx.seExplode(false);
             spawnExplosion(box.x, box.y, false, false);
             const type = itemPool[Math.floor(Math.random() * itemPool.length)];
-            game.items.push({ x: box.x, y: box.y, vy: 112, type });
+            game.items.push({ x: box.x, y: box.y, vy: 112, type, isWorld: false });
           } else sfx.seHit();
           if (!b.pierce) { b.dead = true; break; }
         }
@@ -2742,28 +2826,28 @@
       if (b.dead) continue;
 
       for (const e of game.enemies) {
-        if (!e.dead && Math.abs(b.x - e.x) < 13 && Math.abs(b.y - e.y) < 13) {
+        if (!e.dead && Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 14) {
           e.hp -= b.dmg; e.hitFlash = 0.08;
           if (e.hp <= 0) {
             e.dead = true;
             sfx.seExplode(false);
             spawnExplosion(e.x, e.y, false, false);
             addScore(e.score, e.x, e.y, '#ffffff', false, true);
-            p.burstEnergy = Math.min(100, p.burstEnergy + 3.5);
+            maybeDropBomb(e.x, e.y, false);
           } else sfx.seHit();
           if (!b.pierce) { b.dead = true; break; }
         }
       }
       if (b.dead) continue;
 
-      // Phase 4 後方追撃戦艦判定
-      if (game.rearBoss && !game.rearBoss.dead) {
-        const rb = game.rearBoss;
+      // Phase 2 前方ボス（Dreadnought）＆ Phase 4 後方ボス（B-29）共通当たり判定
+      const activeBoss = (game.frontBoss && !game.frontBoss.dead) ? game.frontBoss : ((game.rearBoss && !game.rearBoss.dead) ? game.rearBoss : null);
+      if (activeBoss) {
         let hit = false;
-        for (const t of rb.turrets) {
+        for (const t of activeBoss.turrets) {
           if (!t.alive) continue;
-          const tx = rb.x + t.ox, ty = rb.y + t.oy;
-          if (Math.abs(b.x - tx) < 15 && Math.abs(b.y - ty) < 15) {
+          const tx = activeBoss.x + t.ox, ty = activeBoss.y + t.oy;
+          if (Math.abs(b.x - tx) < 17 && Math.abs(b.y - ty) < 17) {
             t.hp -= b.dmg; t.hitFlash = 0.08; hit = true;
             if (t.hp <= 0) {
               t.alive = false;
@@ -2774,12 +2858,12 @@
             break;
           }
         }
-        if (!hit && Math.abs(b.x - rb.x) < 28 && Math.abs(b.y - rb.y) < 24) {
-          rb.hp -= b.dmg; rb.hitFlash = 0.08; hit = true;
+        if (!hit && Math.abs(b.x - activeBoss.x) < 34 && Math.abs(b.y - activeBoss.y) < 30) {
+          activeBoss.hp -= b.dmg; activeBoss.hitFlash = 0.08; hit = true;
           sfx.seHit();
-          if (rb.hp <= 0) {
-            rb.dead = true;
-            startBossDeathSequence(rb.x, rb.y, 6000, 62);
+          if (activeBoss.hp <= 0) {
+            activeBoss.dead = true;
+            startBossDeathSequence(activeBoss.x, activeBoss.y, 6000, 68);
             return;
           }
         }
@@ -2791,7 +2875,7 @@
       if (e.dead) continue;
       if (e.hitFlash > 0) e.hitFlash -= dt;
       e.t += dt;
-      if (e.type === 'enemyGreen') e.x = e.baseX + Math.sin(e.t * 4.5) * 44;
+      if (e.type === 'enemyGreen' || e.type === 'grumman') e.x = e.baseX + Math.sin(e.t * 4.2) * 44;
       else e.x += (e.vx || 0) * dt;
       e.y += e.vy * dt;
 
@@ -2815,31 +2899,6 @@
       } else if (eb.y < HUD_H - 14 || eb.y > H + 14 || eb.x < -14 || eb.x > W + 14) {
         eb.dead = true;
       }
-    }
-
-    for (let i = game.items.length - 1; i >= 0; i--) {
-      const it = game.items[i];
-      it.y += it.vy * dt;
-      if (Math.abs(it.x - p.x) < 21 && Math.abs(it.y - p.y) < 21) {
-        if (it.type === '+') {
-          sfx.sePowerUp();
-          p.shields = Math.min(p.maxShields, p.shields + 1);
-          game.popups.push({ x: it.x, y: it.y - 12, text: 'SHIELD +1', color: '#22ff66', life: 0.9 });
-        } else if (p.equip === it.type && p.equipLv < 3) {
-          p.equipLv++;
-          sfx.seLevelUp();
-          game.popups.push({ x: it.x, y: it.y - 14, text: `${EQUIP_INFO[it.type].name} LV${p.equipLv}!`, color: '#ffe600', life: 1.0 });
-        } else {
-          sfx.sePowerUp();
-          p.equip = it.type;
-          if (p.equipLv < 1) p.equipLv = 1;
-          game.popups.push({ x: it.x, y: it.y - 12, text: `${EQUIP_INFO[it.type].name} LV${p.equipLv}`, color: EQUIP_INFO[it.type].col, life: 0.9 });
-        }
-        addScore(500, it.x, it.y, '#ffe600', false, false);
-        game.items.splice(i, 1);
-        continue;
-      }
-      if (it.y > H + 24) game.items.splice(i, 1);
     }
   }
 
@@ -3052,6 +3111,7 @@
             sfx.seExplode(false);
             spawnExplosion(e.wx, e.wy, false, true);
             addScore(e.score, e.wx, e.wy, '#ffffff', true, true);
+            maybeDropBomb(e.wx, e.wy, true);
           } else sfx.seHit();
           break;
         }
@@ -3073,21 +3133,17 @@
   }
 
   // =========================================================================
-  // Phase 4: ZANAC PURSUIT + REAR DREADNOUGHT BOSS（第2形態あり）
+  // Phase 4: PSYCHIC OCEAN 1943（精神攻撃：零戦 vs グラマン・P-38・後方巨大B-29！）
   // =========================================================================
   function updatePhase4(dt) {
     const p = game.player;
-    game.scrollY += 780 * dt;
-    for (const s of game.stars) {
-      s.y += 820 * s.z * 0.65 * dt;
-      if (s.y > H) { s.y = -14; s.x = Math.random() * W; }
-    }
+    game.scrollY += 135 * dt;
 
     fireZanacWeapons(dt, true);
 
     if (!game.rearBossSpawned && game.phaseTime >= 14) {
       game.rearBossSpawned = true;
-      game.bannerText = 'WARNING!! REAR DREADNOUGHT!';
+      game.bannerText = 'WARNING!! B-29 SUPERFORTRESS!';
       game.bannerColor = '#ff2a6d';
       game.bannerTimer = 2.6;
       sfx.seWarning();
@@ -3095,18 +3151,18 @@
       const bm = game.cfg.bossHpMul || 1.0;
       game.rearBoss = {
         x: W / 2,
-        y: H + 84,
-        targetY: H - 76,
-        vx: 72,
-        hp: Math.round(90 * bm),
-        maxHp: Math.round(90 * bm),
+        y: H + 96,
+        targetY: H - 86,
+        vx: 66,
+        hp: Math.round(92 * bm),
+        maxHp: Math.round(92 * bm),
         phase2: false,
         hitFlash: 0,
         fireTimer: 1.3,
         spiralAngle: 0,
         turrets: [
-          { ox: -48, oy: -12, hp: Math.round(18 * bm), alive: true, hitFlash: 0 },
-          { ox: 48, oy: -12, hp: Math.round(18 * bm), alive: true, hitFlash: 0 }
+          { ox: -54, oy: -10, hp: Math.round(18 * bm), alive: true, hitFlash: 0 },
+          { ox: 54, oy: -10, hp: Math.round(18 * bm), alive: true, hitFlash: 0 }
         ],
         dead: false
       };
@@ -3116,12 +3172,17 @@
       game.spawnTimer -= dt;
       if (game.spawnTimer <= 0) {
         game.spawnTimer = 1.0 / game.cfg.fireRateMul;
-        if (Math.random() < 0.65) {
+        if (Math.random() < 0.58) {
           const rx = 50 + Math.random() * (W - 100);
           game.rearWarnings.push({ x: rx, timer: 0.85 });
         } else {
           const sx = 50 + Math.random() * (W - 100);
-          game.enemies.push({ type: 'enemyRed', fromBottom: false, baseX: sx, x: sx, y: HUD_H - 12, vx: 0, vy: 215, hp: 1.5, hitFlash: 0, score: 250, t: 0, dead: false });
+          const isP38 = Math.random() < 0.45;
+          game.enemies.push({
+            type: isP38 ? 'p38' : 'grumman',
+            fromBottom: false, baseX: sx, x: sx, y: HUD_H - 14,
+            vx: 0, vy: isP38 ? 190 : 210, hp: isP38 ? 2.5 : 1.5, hitFlash: 0, score: isP38 ? 350 : 250, t: 0, dead: false
+          });
         }
       }
     } else if (game.rearBoss && !game.rearBoss.dead) {
@@ -3131,7 +3192,7 @@
 
       if (!rb.phase2 && (rb.hp < rb.maxHp * 0.5 || rb.turrets.every(t => !t.alive))) {
         rb.phase2 = true;
-        game.bannerText = 'DREADNOUGHT OVERDRIVE!!';
+        game.bannerText = 'B-29 FULL BARRAGE!!';
         game.bannerColor = '#ffe600';
         game.bannerTimer = 1.8;
         sfx.seWarning();
@@ -3142,7 +3203,7 @@
         rb.y -= 62 * dt;
       } else {
         rb.x += rb.vx * (rb.phase2 ? 1.35 : 1) * dt;
-        if (rb.x < 78 || rb.x > W - 78) rb.vx *= -1;
+        if (rb.x < 86 || rb.x > W - 86) rb.vx *= -1;
         rb.fireTimer -= dt;
         if (rb.fireTimer <= 0) {
           rb.fireTimer = (rb.phase2 ? 0.95 : 1.38) / game.cfg.fireRateMul;
@@ -3153,29 +3214,28 @@
             fireEnemyBullet(tx, ty, Math.cos(a) * 135, Math.sin(a) * 135, false, '#ff8800');
           }
           if (rb.phase2) {
-            // 第2形態：交差5-way扇状弾
             rb.spiralAngle += 0.25;
             const spread = game.cfg.extraSpread ? [-0.52, -0.26, 0, 0.26, 0.52] : [-0.3, 0, 0.3];
             spread.forEach(da => {
               const a = -Math.PI / 2 + da + Math.sin(rb.spiralAngle) * 0.2;
-              fireEnemyBullet(rb.x, rb.y - 20, Math.cos(a) * 132, Math.sin(a) * 132, false, '#00f0ff');
+              fireEnemyBullet(rb.x, rb.y - 24, Math.cos(a) * 132, Math.sin(a) * 132, false, '#ffe600');
             });
           } else {
             [-0.26, 0, 0.26].forEach(da => {
               const a = -Math.PI / 2 + da;
-              fireEnemyBullet(rb.x, rb.y - 18, Math.cos(a) * 124, Math.sin(a) * 124, false, '#ff2a6d');
+              fireEnemyBullet(rb.x, rb.y - 22, Math.cos(a) * 124, Math.sin(a) * 124, false, '#ff2a6d');
             });
           }
         }
       }
-      if (Math.abs(p.x - rb.x) < 44 && Math.abs(p.y - rb.y) < 28) hitPlayer();
+      if (Math.abs(p.x - rb.x) < 52 && Math.abs(p.y - rb.y) < 30) hitPlayer();
     }
 
     for (let i = game.rearWarnings.length - 1; i >= 0; i--) {
       const rw = game.rearWarnings[i];
       rw.timer -= dt;
       if (rw.timer <= 0) {
-        game.enemies.push({ type: 'enemyGreen', fromBottom: true, baseX: rw.x, x: rw.x, y: H + 12, vx: 0, vy: -185, hp: 2, hitFlash: 0, score: 350, t: 0, dead: false });
+        game.enemies.push({ type: 'grumman', fromBottom: true, baseX: rw.x, x: rw.x, y: H + 12, vx: 0, vy: -185, hp: 2, hitFlash: 0, score: 350, t: 0, dead: false });
         game.rearWarnings.splice(i, 1);
       }
     }
@@ -3304,7 +3364,7 @@
             sfx.seExplode(e.type === 'boss');
             spawnExplosion(e.x, e.y, e.type === 'boss', false);
             addScore(e.score, e.x, e.y, '#ffe600', false, true);
-            p.burstEnergy = Math.min(100, p.burstEnergy + 5);
+            maybeDropBomb(e.x, e.y, false);
             if (e.type === 'boss' && game.capturedAlly) {
               game.capturedAlly = false;
               game.wingmanRescue = { x: e.x, y: e.y + 18 };
@@ -3575,7 +3635,7 @@
             sfx.seExplode(false);
             spawnExplosion(e.x, e.y, false, false);
             addScore(e.score, e.x, e.y, '#d8e8ff', false, true);
-            p.burstEnergy = Math.min(100, p.burstEnergy + 4);
+            maybeDropBomb(e.x, e.y, false);
           } else sfx.seHit();
           break;
         }
@@ -3793,7 +3853,7 @@
             sfx.seExplode(false);
             spawnExplosion(e.x, e.y, false, false);
             addScore(e.score, e.x, e.y, '#ffffff', false, true);
-            p.burstEnergy = Math.min(100, p.burstEnergy + 4);
+            maybeDropBomb(e.x, e.y, false);
           } else sfx.seHit();
           break;
         }
@@ -3921,7 +3981,7 @@
       // HP半分以下で第2形態 OVERDRIVE 発動！
       if (!d.phase2 && d.hp <= d.maxHp * 0.5) {
         d.phase2 = true;
-        game.bannerText = 'KING FOSSIL OVERDRIVE!!';
+        game.bannerText = 'IMPERIAL AROWANA OVERDRIVE!!';
         game.bannerColor = '#ff2a6d';
         game.bannerTimer = 2.0;
         sfx.seWarning();
@@ -4093,7 +4153,7 @@
             sfx.seExplode(false);
             spawnExplosion(e.x, e.y, false, false);
             addScore(e.score, e.x, e.y, '#ffe600', false, true);
-            p.burstEnergy = Math.min(100, p.burstEnergy + 5);
+            maybeDropBomb(e.x, e.y, false);
           } else sfx.seHit();
           break;
         }
@@ -4164,31 +4224,68 @@
     };
   }
 
-  // リッチな背景描画（フェーズ別世界観＋P1地球・P5敵母星・P6ゼビウス地表＆地上絵114514）
+  // リッチな背景描画（P1地球・P2ワープ・P4青い海1943・P5敵母星・P6紫の異星地表＆地上絵114514）
   function drawPhaseBackground() {
     const ph = game.phase;
 
-    // Phase 6: ゼビウス風トップダウン地表（森・川・砂漠・謎の地上絵「114514」）
+    // Phase 4: 宇宙人の精神攻撃（1942/1943風 青い大海原＆波紋＆流れる雲）
+    if (ph === 4) {
+      const seaG = ctx.createLinearGradient(0, HUD_H, 0, H);
+      seaG.addColorStop(0, '#0a3a6b');
+      seaG.addColorStop(0.5, '#0e4f8c');
+      seaG.addColorStop(1, '#082c54');
+      ctx.fillStyle = seaG;
+      ctx.fillRect(0, HUD_H, W, H - HUD_H);
+
+      // 流れる波紋ライン
+      const sy = game.scrollY;
+      ctx.fillStyle = 'rgba(130, 215, 255, 0.16)';
+      const rowH = 38;
+      const r0 = Math.floor(-sy / rowH) - 1;
+      for (let r = r0; r < r0 + 20; r++) {
+        const y = r * rowH + sy + HUD_H;
+        const wx = ((Math.abs(r * 97) % 7) * 48) + 18;
+        ctx.fillRect(wx, y, 42, 2);
+        ctx.fillRect((wx + 160) % (W - 36), y + 14, 28, 2);
+      }
+
+      // 流れる白い雲（中景・高速）
+      const cloudH = 190;
+      const c0 = Math.floor(-(sy * 1.45) / cloudH) - 1;
+      ctx.fillStyle = 'rgba(235, 246, 255, 0.22)';
+      for (let c = c0; c < c0 + 6; c++) {
+        const cy = c * cloudH + sy * 1.45 + HUD_H;
+        const cx = ((Math.abs(c * 131) % 5) * 68) + 34;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.arc(cx + 28, cy + 8, 26, 0, Math.PI * 2);
+        ctx.arc(cx - 24, cy + 10, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+
+    // Phase 6: ゼビウス風・異星パープル地表（P5の敵母星に合わせた紫の大地＆謎の地上絵「114514」）
     if (ph === 6) {
-      ctx.fillStyle = '#2d5a34';
+      ctx.fillStyle = '#26143d';
       ctx.fillRect(0, HUD_H, W, H - HUD_H);
 
       const sy = game.scrollY;
-      // 砂漠地帯（地上絵エリア）
+      // 淡紫の古代砂漠地帯（地上絵エリア）
       const desertY = HUD_H - 560 + sy;
       if (desertY < H + 80 && desertY + 340 > HUD_H - 80) {
         const dg = ctx.createLinearGradient(0, desertY, 0, desertY + 340);
-        dg.addColorStop(0, '#5a6e38');
-        dg.addColorStop(0.18, '#b89a5c');
-        dg.addColorStop(0.82, '#c8a866');
-        dg.addColorStop(1, '#5a6e38');
+        dg.addColorStop(0, '#361b54');
+        dg.addColorStop(0.18, '#693c82');
+        dg.addColorStop(0.82, '#784894');
+        dg.addColorStop(1, '#361b54');
         ctx.fillStyle = dg;
         ctx.fillRect(0, desertY, W, 340);
 
-        // ナスカの地上絵風：謎の数字「114514」＋幾何学ライン
+        // ナスカの地上絵風：謎の数字「114514」＋発光幾何学ライン
         const gy = desertY + 150;
         ctx.save();
-        ctx.strokeStyle = 'rgba(248, 240, 210, 0.72)';
+        ctx.strokeStyle = 'rgba(255, 190, 245, 0.72)';
         ctx.lineWidth = 3;
         ctx.strokeRect(32, gy - 54, W - 64, 108);
         ctx.beginPath();
@@ -4199,17 +4296,17 @@
         ctx.font = 'bold 34px "Press Start 2P", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.strokeStyle = 'rgba(255, 248, 220, 0.85)';
+        ctx.strokeStyle = 'rgba(255, 220, 250, 0.9)';
         ctx.lineWidth = 2.5;
         ctx.strokeText('114514', W / 2, gy);
-        ctx.fillStyle = 'rgba(245, 236, 198, 0.35)';
+        ctx.fillStyle = 'rgba(255, 150, 230, 0.32)';
         ctx.fillText('114514', W / 2, gy);
         ctx.restore();
       }
 
-      // 蛇行する川
+      // 蛇行する深紅・紫のエネルギー渓谷
       ctx.save();
-      ctx.strokeStyle = '#1f648e';
+      ctx.strokeStyle = '#521448';
       ctx.lineWidth = 34;
       ctx.beginPath();
       for (let y = HUD_H - 20; y <= H + 20; y += 24) {
@@ -4218,21 +4315,24 @@
         if (y === HUD_H - 20) ctx.moveTo(rx, y); else ctx.lineTo(rx, y);
       }
       ctx.stroke();
-      ctx.strokeStyle = '#3890bf';
-      ctx.lineWidth = 14;
+      ctx.strokeStyle = '#b02a74';
+      ctx.lineWidth = 10;
       ctx.stroke();
       ctx.restore();
 
-      // 森のパッチ（スクロール）
+      // 異星の紫クレーター＆発光都市パッチ（スクロール）
       const tile = 96;
       const startRow = Math.floor(-sy / tile) - 1;
       for (let r = startRow; r < startRow + 9; r++) {
         const py = r * tile + sy + HUD_H;
         const fx = ((Math.abs(r * 73) % 5) * 68) + 28;
-        ctx.fillStyle = '#1e4226';
+        ctx.fillStyle = '#1b0d2e';
         ctx.beginPath(); ctx.arc(fx, py, 24, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#25502d';
-        ctx.beginPath(); ctx.arc(fx + 16, py + 10, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 90, 180, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#381c59';
+        ctx.beginPath(); ctx.arc(fx + 16, py + 10, 16, 0, Math.PI * 2); ctx.fill();
       }
       return;
     }
@@ -4241,13 +4341,12 @@
     if (ph === 1) { grd.addColorStop(0, '#020512'); grd.addColorStop(0.75, '#06122c'); grd.addColorStop(1, '#0b2550'); }
     else if (ph === 2) { grd.addColorStop(0, '#040a20'); grd.addColorStop(0.5, '#081236'); grd.addColorStop(1, '#03081a'); }
     else if (ph === 3) { grd.addColorStop(0, '#050618'); grd.addColorStop(1, '#100a28'); }
-    else if (ph === 4) { grd.addColorStop(0, '#18051c'); grd.addColorStop(0.5, '#240820'); grd.addColorStop(1, '#100312'); }
     else if (ph === 5) { grd.addColorStop(0, '#040614'); grd.addColorStop(1, '#140824'); }
     else { grd.addColorStop(0, '#0d0618'); grd.addColorStop(0.5, '#180c2c'); grd.addColorStop(1, '#0b0514'); }
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, W, H);
 
-    // Phase 1: ナノバナナ生成の美しい青い地球（画面下部に壮大に配置）
+    // Phase 1: ナノバナナ生成の美しい青い地球
     if (ph === 1) {
       ctx.save();
       ctx.globalAlpha = 0.92;
@@ -4260,7 +4359,7 @@
       ctx.restore();
     }
 
-    // Phase 5: ナノバナナ生成の敵母星（ギャラガ背景に荘厳に浮かぶ）
+    // Phase 5: ナノバナナ生成の敵母星
     if (ph === 5) {
       ctx.save();
       const py = HUD_H + 175 + Math.sin(game.time * 0.25) * 10;
@@ -4274,8 +4373,8 @@
       ctx.restore();
     }
 
-    // 星屑＆ワープスピードライン（目に優しい光量のまま、超高速ザナック疾走感！）
-    const isWarp = ph === 2 || ph === 4;
+    // 星屑＆ワープスピードライン（Phase 2 専用：目に優しい光量のまま超高速ザナック疾走感！）
+    const isWarp = ph === 2;
     ctx.save();
     if (isWarp) ctx.globalAlpha = 0.44;
     for (const s of game.stars) {
@@ -4286,17 +4385,14 @@
     ctx.restore();
 
     if (isWarp) {
-      // チカチカしない滑らかなネオンワープウォール＋高速スリット
-      const wallCol = ph === 4 ? '#220a26' : '#0d1634';
-      const railCol = ph === 4 ? 'rgba(255, 42, 109, 0.5)' : 'rgba(0, 240, 255, 0.5)';
-      ctx.fillStyle = wallCol;
+      ctx.fillStyle = '#0d1634';
       ctx.fillRect(0, HUD_H, 16, H - HUD_H);
       ctx.fillRect(W - 16, HUD_H, 16, H - HUD_H);
-      ctx.fillStyle = railCol;
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.5)';
       ctx.fillRect(14, HUD_H, 2, H - HUD_H);
       ctx.fillRect(W - 16, HUD_H, 2, H - HUD_H);
       const offY = Math.floor(game.scrollY * 1.15) % 60;
-      ctx.fillStyle = ph === 4 ? 'rgba(255, 95, 145, 0.28)' : 'rgba(0, 240, 255, 0.28)';
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.28)';
       for (let y = HUD_H - 60 + offY; y < H; y += 60) {
         ctx.fillRect(4, y, 8, 22);
         ctx.fillRect(W - 12, y, 8, 22);
@@ -4359,7 +4455,7 @@
       ctx.restore();
     }
 
-    if (drawArt('boss_darius', -144, -76, 296, 152, d.hitFlash > 0)) {
+    if (drawArt('boss_arowana', -160, -64, 320, 128, d.hitFlash > 0)) {
       // アート描画時も部位の被弾フラッシュ＆破壊後火花を重ねる
       for (const pt of d.parts) {
         if (pt.alive) {
@@ -4543,36 +4639,15 @@
     ctx.restore();
   }
 
-  // 専用デザイン：Phase 4 後方追撃戦艦（高精細アート＋第2形態オーバードライブ演出）
-  function drawRearDreadnought(rb) {
+  // 専用デザイン：Phase 2 前方宇宙戦艦（Dreadnought 下向き反転）＆ Phase 4 後方巨大爆撃機 B-29
+  function drawFrontDreadnought(fb) {
     ctx.save();
-    ctx.translate(Math.floor(rb.x), Math.floor(rb.y));
-
-    // 後部ツインスラスター炎（加算合成）
+    ctx.translate(Math.floor(fb.x), Math.floor(fb.y));
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const fLen = 20 + Math.sin(game.time * 42) * 7;
-    [-19, 19].forEach(ex => {
-      const fg = ctx.createLinearGradient(ex, 48, ex, 48 + fLen);
-      fg.addColorStop(0, '#ffffff');
-      fg.addColorStop(0.45, '#00f0ff');
-      fg.addColorStop(1, 'rgba(0, 100, 255, 0)');
-      ctx.fillStyle = fg;
-      ctx.beginPath();
-      ctx.moveTo(ex - 9, 48); ctx.lineTo(ex + 9, 48); ctx.lineTo(ex, 48 + fLen);
-      ctx.closePath(); ctx.fill();
-    });
+    ctx.rotate(Math.PI);
+    drawArt('boss_dreadnought', -76, -68, 152, 146, fb.hitFlash > 0);
     ctx.restore();
-
-    const usedArt = drawArt('boss_dreadnought', -76, -68, 152, 146, rb.hitFlash > 0);
-    if (!usedArt) {
-      ctx.fillStyle = rb.hitFlash > 0 ? '#ffffff' : '#521e70';
-      ctx.fillRect(-62, -24, 124, 48);
-      ctx.strokeStyle = '#ff2a6d'; ctx.lineWidth = 2; ctx.strokeRect(-62, -24, 124, 48);
-    }
-
-    // 左右砲台の被弾＆破壊後クレーター
-    for (const t of rb.turrets) {
+    for (const t of fb.turrets) {
       if (t.alive) {
         if (t.hitFlash > 0) {
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
@@ -4581,24 +4656,47 @@
       } else {
         ctx.fillStyle = 'rgba(12, 6, 18, 0.88)';
         ctx.beginPath(); ctx.arc(t.ox, t.oy, 13, 0, Math.PI * 2); ctx.fill();
-        if (Math.random() < 0.18) spawnParticles(rb.x + t.ox, rb.y + t.oy, 1, '#ff8800', '#ff2a6d', false);
+        if (Math.random() < 0.18) spawnParticles(fb.x + t.ox, fb.y + t.oy, 1, '#ff8800', '#ff2a6d', false);
       }
     }
-
-    // 第2形態（OVERDRIVE）：中央コア赤熱発光
-    if (rb.phase2) {
+    if (fb.phase2) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const pulse = 20 + Math.sin(game.time * 16) * 5;
-      const cg = ctx.createRadialGradient(0, -4, 2, 0, -4, pulse);
-      cg.addColorStop(0, '#ffffff');
-      cg.addColorStop(0.45, '#ff2a6d');
-      cg.addColorStop(1, 'rgba(255, 42, 109, 0)');
+      const cg = ctx.createRadialGradient(0, 4, 2, 0, 4, pulse);
+      cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.45, '#ff2a6d'); cg.addColorStop(1, 'rgba(255,42,109,0)');
       ctx.fillStyle = cg;
-      ctx.beginPath(); ctx.arc(0, -4, pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 4, pulse, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+    ctx.restore();
+  }
 
+  function drawRearDreadnought(rb) {
+    ctx.save();
+    ctx.translate(Math.floor(rb.x), Math.floor(rb.y));
+    // 海面に落ちる巨大な影
+    ctx.fillStyle = 'rgba(0, 12, 30, 0.35)';
+    ctx.beginPath(); ctx.ellipse(12, 16, 86, 48, 0, 0, Math.PI * 2); ctx.fill();
+
+    const usedArt = drawArt('boss_b29', -106, -74, 212, 148, rb.hitFlash > 0);
+    if (!usedArt) {
+      ctx.fillStyle = rb.hitFlash > 0 ? '#ffffff' : '#b8c4d8';
+      ctx.fillRect(-72, -24, 144, 48);
+    }
+
+    for (const t of rb.turrets) {
+      if (t.alive) {
+        if (t.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath(); ctx.arc(t.ox, t.oy, 13, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(18, 12, 10, 0.85)';
+        ctx.beginPath(); ctx.arc(t.ox, t.oy, 12, 0, Math.PI * 2); ctx.fill();
+        if (Math.random() < 0.2) spawnParticles(rb.x + t.ox, rb.y + t.oy, 1, '#ff8800', '#ff2a6d', false);
+      }
+    }
     ctx.restore();
   }
 
@@ -4710,13 +4808,16 @@
       drawSpr(SPR.invA1, -104, -56 - bob, 32, 20);
       drawSpr(SPR.invB1, 72, -56 + bob, 32, 20);
       drawArt('ufo', -32, -88 + bob * 0.5, 64, 44);
-    } else if (sp === 2 || sp === 4) {
-      ctx.fillStyle = sp === 4 ? 'rgba(255,42,109,0.28)' : 'rgba(0,240,255,0.28)';
+    } else if (sp === 2) {
+      ctx.fillStyle = 'rgba(0,240,255,0.28)';
       for (let i = -3; i <= 3; i++) ctx.fillRect(i * 42, -75, 2, 150);
-      if (sp === 4) drawArt('boss_dreadnought', -54, -82 - bob * 0.4, 108, 104);
-      if (!drawArt('fighter', -36, bob - 28 + (sp === 4 ? 24 : 0), 72, 70)) {
-        drawSpr(SPR.fighter, -26, bob - 22, 52, 46);
-      }
+      ctx.save(); ctx.translate(0, -48 - bob * 0.4); ctx.rotate(Math.PI);
+      drawArt('boss_dreadnought', -46, -44, 92, 88);
+      ctx.restore();
+      if (!drawArt('fighter', -32, bob + 8, 64, 62)) drawSpr(SPR.fighter, -26, bob - 22, 52, 46);
+    } else if (sp === 4) {
+      drawArt('boss_b29', -74, -22 + bob * 0.4, 148, 104);
+      drawArt('zero_fighter', -34, -84 - bob * 0.5, 68, 56);
     } else if (sp === 3) {
       if (!drawArt('boss_fortress', -14, -46, 92, 92)) {
         drawBosconianBase({ wx: 0, wy: 0, hitFlash: 0, shutterOpen: true, turrets: [] }, 28, 0);
@@ -4889,11 +4990,12 @@
       const bx = W - 128, by = 22, bw = 118, bh = 10;
       ctx.fillStyle = '#141d3d';
       ctx.fillRect(bx, by, bw, bh);
-      if (game.phase === 4 && game.rearBoss && !game.rearBoss.dead) {
+      const vBoss = (game.phase === 2 && game.frontBoss && !game.frontBoss.dead) ? game.frontBoss : ((game.phase === 4 && game.rearBoss && !game.rearBoss.dead) ? game.rearBoss : null);
+      if (vBoss) {
         ctx.strokeStyle = '#ff2a6d';
         ctx.strokeRect(bx, by, bw, bh);
-        const r = Math.max(0, game.rearBoss.hp / game.rearBoss.maxHp);
-        ctx.fillStyle = game.rearBoss.phase2 ? '#ffe600' : '#ff2a6d';
+        const r = Math.max(0, vBoss.hp / vBoss.maxHp);
+        ctx.fillStyle = vBoss.phase2 ? '#ffe600' : '#ff2a6d';
         ctx.fillRect(bx + 1, by + 1, Math.floor((bw - 2) * r), bh - 2);
       } else {
         ctx.strokeStyle = game.phase === 4 ? '#ff2a6d' : '#00f0ff';
@@ -4945,7 +5047,7 @@
     } else if (game.phase === 8 && game.darius && !game.darius.dead) {
       const bx = W - 240, by = 18, bw = 220, bh = 14;
       ctx.fillStyle = '#ff2a6d';
-      ctx.fillText('KING FOSSIL', bx - 102, 21);
+      ctx.fillText('IMPERIAL AROWANA', bx - 144, 21);
       ctx.fillStyle = '#141d3d';
       ctx.fillRect(bx, by, bw, bh);
       ctx.strokeStyle = '#ff2a6d';
@@ -5079,15 +5181,16 @@
       }
     } else if (game.phase === 6) {
       // Phase 6: ゼビウス風 地表探索＆アンドアジェネシス描画
-      // 地上砲台（ログラム風）
+      // 地上砲台（ゼビウス風ログラム：高精細イラスト化）
       for (const gt of game.groundTargets) {
         ctx.save();
         ctx.translate(Math.floor(gt.x), Math.floor(gt.y));
-        ctx.fillStyle = gt.hitFlash > 0 ? '#ffffff' : '#6c7c98';
-        ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#d8e8ff'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#ff2a6d';
-        ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        if (!drawArt('turret_xevious', -14, -14, 28, 28, gt.hitFlash > 0)) {
+          ctx.fillStyle = gt.hitFlash > 0 ? '#ffffff' : '#6c7c98';
+          ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ff2a6d';
+          ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -5317,7 +5420,7 @@
         ctx.fillText('WARNING!!', W / 2, H / 2 - 16);
         ctx.font = '9px "Press Start 2P", monospace';
         ctx.fillStyle = '#ffe600';
-        ctx.fillText('A HUGE BATTLESHIP "KING FOSSIL" IS APPROACHING FAST', W / 2, H / 2 + 16);
+        ctx.fillText('A HUGE BATTLESHIP "IMPERIAL AROWANA" IS APPROACHING FAST', W / 2, H / 2 + 16);
         ctx.restore();
         ctx.textAlign = 'left';
       }
@@ -5325,21 +5428,6 @@
       // Phase 2, 4, 5
       if (game.phase === 2 || game.phase === 4) {
         for (const box of game.boxes) drawSpr(SPR.box, box.x - 9, box.y - 9, 18, 18, box.hitFlash > 0);
-        for (const it of game.items) {
-          const col = it.type === '+' ? '#22ff66' : EQUIP_INFO[it.type].col;
-          ctx.fillStyle = '#080c1c';
-          ctx.fillRect(it.x - 10, it.y - 10, 20, 20);
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(it.x - 10, it.y - 10, 20, 20);
-          ctx.fillStyle = col;
-          ctx.font = '9px "Press Start 2P", monospace';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(it.type, it.x, it.y + 1);
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'top';
-        }
       }
 
       for (const rw of game.rearWarnings) {
@@ -5381,11 +5469,16 @@
             drawSpr(SPR.galagaBoss, e.x - 14, e.y - 10, 28, 20, e.hitFlash > 0);
           }
         } else {
-          const artKey = e.type === 'enemyGreen' ? 'enemy_green' : (e.type === 'enemyRaider' ? 'enemy_raider' : 'enemy_red');
+          let artKey = 'enemy_red';
+          let aw = 28, ah = 24;
+          if (e.type === 'enemyGreen') artKey = 'enemy_green';
+          else if (e.type === 'enemyRaider') artKey = 'enemy_raider';
+          else if (e.type === 'grumman') { artKey = 'enemy_grumman'; aw = 30; ah = 26; }
+          else if (e.type === 'p38') { artKey = 'enemy_p38'; aw = 36; ah = 28; }
           ctx.save();
           ctx.translate(Math.floor(e.x), Math.floor(e.y));
           if (e.fromBottom) ctx.rotate(Math.PI);
-          if (!drawArt(artKey, -14, -12, 28, 24, e.hitFlash > 0)) {
+          if (!drawArt(artKey, -aw / 2, -ah / 2, aw, ah, e.hitFlash > 0)) {
             const sp = e.type === 'enemyGreen' ? SPR.enemyGreen : (e.type === 'enemyRaider' ? SPR.enemyRaider : SPR.enemyRed);
             drawSpr(sp, -10, -8, 20, 16, e.hitFlash > 0);
           }
@@ -5393,6 +5486,7 @@
         }
       }
 
+      if (game.frontBoss && !game.frontBoss.dead) drawFrontDreadnought(game.frontBoss);
       if (game.rearBoss && !game.rearBoss.dead) drawRearDreadnought(game.rearBoss);
       if (game.wingmanRescue) {
         if (!drawArt('wingman', game.wingmanRescue.x - 14, game.wingmanRescue.y - 14, 28, 28)) {
@@ -5404,7 +5498,12 @@
         ctx.save();
         ctx.translate(Math.floor(p.x), Math.floor(p.y));
         ctx.scale(1 - Math.abs(p.bank) * 0.14, 1);
-        if (game.phase === 5 && game.dualFighter) {
+        if (game.phase === 4) {
+          // 精神攻撃ステージ：海面に落ちる影＋零戦！
+          ctx.fillStyle = 'rgba(0, 15, 35, 0.32)';
+          ctx.beginPath(); ctx.ellipse(7, 11, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+          if (!drawArt('zero_fighter', -17, -14, 34, 28)) drawSpr(SPR.fighter, -11, -10, 22, 20);
+        } else if (game.phase === 5 && game.dualFighter) {
           if (!drawArt('fighter', -24, -14, 24, 24)) drawSpr(SPR.fighter, -20, -10, 20, 18);
           if (!drawArt('wingman', 0, -14, 24, 24)) drawSpr(SPR.wingman, 1, -10, 20, 18);
         } else {
@@ -5412,6 +5511,25 @@
         }
         ctx.restore();
       }
+    }
+
+    // 全フェーズ共通：ドロップアイテム（BOMBアイテム [B] ＋装備・回復アイテム）描画
+    for (const it of game.items) {
+      const pos = it.isWorld ? worldToScreen(it.x, it.y) : { x: it.x, y: it.y };
+      const isBomb = it.type === 'B';
+      const col = isBomb ? (Math.floor(game.time * 10) % 2 === 0 ? '#ff2a6d' : '#ffe600') : (it.type === '+' ? '#22ff66' : EQUIP_INFO[it.type].col);
+      ctx.fillStyle = isBomb ? '#280614' : '#080c1c';
+      ctx.fillRect(Math.floor(pos.x - 10), Math.floor(pos.y - 10), 20, 20);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(Math.floor(pos.x - 10), Math.floor(pos.y - 10), 20, 20);
+      ctx.fillStyle = col;
+      ctx.font = '9px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(it.type, Math.floor(pos.x), Math.floor(pos.y + 1));
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
     }
 
     // 自機弾描画（加算合成ネオングロー＋Phase 3回転対応）
