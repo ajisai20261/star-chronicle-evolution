@@ -1383,7 +1383,10 @@
     turret_xevious: 'assets/turret_xevious.png',
     turret_cave: 'assets/turret_cave.png',
     bg_earth: 'assets/bg_earth.png',
-    bg_planet: 'assets/bg_planet.png'
+    bg_planet: 'assets/bg_planet.png',
+    bg_ocean: 'assets/bg_ocean.jpg',
+    bg_xevious: 'assets/bg_xevious.jpg',
+    bg_cave_wall: 'assets/bg_cave_wall.jpg'
   };
 
   Object.entries(ART_MANIFEST).forEach(([key, src]) => {
@@ -4234,95 +4237,79 @@
   function drawPhaseBackground() {
     const ph = game.phase;
 
-    // Phase 4: 宇宙人の精神攻撃（1942/1943風 青い大海原＆波紋＆流れる雲）
+    // Phase 4: 宇宙人の精神攻撃（1942/1943風 リアル大海原テクスチャ＋流れる雲）
     if (ph === 4) {
-      const seaG = ctx.createLinearGradient(0, HUD_H, 0, H);
-      seaG.addColorStop(0, '#0a3a6b');
-      seaG.addColorStop(0.5, '#0e4f8c');
-      seaG.addColorStop(1, '#082c54');
-      ctx.fillStyle = seaG;
-      ctx.fillRect(0, HUD_H, W, H - HUD_H);
-
-      // 流れる波紋ライン
       const sy = game.scrollY;
-      ctx.fillStyle = 'rgba(130, 215, 255, 0.16)';
-      const rowH = 38;
-      const r0 = Math.floor(-sy / rowH) - 1;
-      for (let r = r0; r < r0 + 20; r++) {
-        const y = r * rowH + sy + HUD_H;
-        const wx = ((Math.abs(r * 97) % 7) * 48) + 18;
-        ctx.fillRect(wx, y, 42, 2);
-        ctx.fillRect((wx + 160) % (W - 36), y + 14, 28, 2);
+      const oc = ART.bg_ocean;
+      if (oc && oc.ready) {
+        const th = Math.round(oc.norm.height * (W / oc.norm.width));
+        const off = Math.floor(sy) % th;
+        const prevS = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true;
+        for (let y = HUD_H - th + off; y < H; y += th) {
+          ctx.drawImage(oc.norm, 0, y, W, th);
+        }
+        ctx.imageSmoothingEnabled = prevS;
+        ctx.fillStyle = 'rgba(4, 16, 36, 0.14)';
+        ctx.fillRect(0, HUD_H, W, H - HUD_H);
+      } else {
+        const seaG = ctx.createLinearGradient(0, HUD_H, 0, H);
+        seaG.addColorStop(0, '#0a3a6b'); seaG.addColorStop(0.5, '#0e4f8c'); seaG.addColorStop(1, '#082c54');
+        ctx.fillStyle = seaG;
+        ctx.fillRect(0, HUD_H, W, H - HUD_H);
       }
 
-      // 流れる白い雲（中景・高速）
-      const cloudH = 190;
-      const c0 = Math.floor(-(sy * 1.45) / cloudH) - 1;
-      ctx.fillStyle = 'rgba(235, 246, 255, 0.22)';
-      for (let c = c0; c < c0 + 6; c++) {
-        const cy = c * cloudH + sy * 1.45 + HUD_H;
+      // 上空を流れる薄い白い雲（パララックス感アップ）
+      const cloudH = 220;
+      const c0 = Math.floor(-(sy * 1.55) / cloudH) - 1;
+      ctx.fillStyle = 'rgba(235, 246, 255, 0.16)';
+      for (let c = c0; c < c0 + 5; c++) {
+        const cy = c * cloudH + sy * 1.55 + HUD_H;
         const cx = ((Math.abs(c * 131) % 5) * 68) + 34;
         ctx.beginPath();
-        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-        ctx.arc(cx + 28, cy + 8, 26, 0, Math.PI * 2);
-        ctx.arc(cx - 24, cy + 10, 22, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy + 8, 24, 0, Math.PI * 2);
+        ctx.arc(cx - 22, cy + 10, 20, 0, Math.PI * 2);
         ctx.fill();
       }
       return;
     }
 
-    // Phase 6: ゼビウス風・異星パープル地表（P5の敵母星に合わせた紫の大地＆謎の地上絵「114514」）
+    // Phase 6: ゼビウス風・リアル異星パープル地表＋謎の地上絵「114514」
     if (ph === 6) {
-      ctx.fillStyle = '#26143d';
-      ctx.fillRect(0, HUD_H, W, H - HUD_H);
-
       const sy = game.scrollY;
-
-      // 先に渓谷（川）とクレーターを描画（地上絵を見切らせない！）
-      ctx.save();
-      ctx.strokeStyle = '#521448';
-      ctx.lineWidth = 34;
-      ctx.beginPath();
-      for (let y = HUD_H - 20; y <= H + 20; y += 24) {
-        const wy = y - sy;
-        const rx = W * 0.5 + Math.sin(wy * 0.0065) * 95 + Math.cos(wy * 0.003) * 35;
-        if (y === HUD_H - 20) ctx.moveTo(rx, y); else ctx.lineTo(rx, y);
-      }
-      ctx.stroke();
-      ctx.strokeStyle = '#b02a74';
-      ctx.lineWidth = 10;
-      ctx.stroke();
-      ctx.restore();
-
-      const tile = 96;
-      const startRow = Math.floor(-sy / tile) - 1;
-      for (let r = startRow; r < startRow + 9; r++) {
-        const py = r * tile + sy + HUD_H;
-        const fx = ((Math.abs(r * 73) % 5) * 68) + 28;
-        ctx.fillStyle = '#1b0d2e';
-        ctx.beginPath(); ctx.arc(fx, py, 24, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 90, 180, 0.28)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = '#381c59';
-        ctx.beginPath(); ctx.arc(fx + 16, py + 10, 16, 0, Math.PI * 2); ctx.fill();
+      const xv = ART.bg_xevious;
+      if (xv && xv.ready) {
+        const th = Math.round(xv.norm.height * (W / xv.norm.width));
+        const off = Math.floor(sy) % th;
+        const prevS = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true;
+        for (let y = HUD_H - th + off; y < H; y += th) {
+          ctx.drawImage(xv.norm, 0, y, W, th);
+        }
+        ctx.imageSmoothingEnabled = prevS;
+        ctx.fillStyle = 'rgba(18, 6, 30, 0.18)';
+        ctx.fillRect(0, HUD_H, W, H - HUD_H);
+      } else {
+        ctx.fillStyle = '#26143d';
+        ctx.fillRect(0, HUD_H, W, H - HUD_H);
       }
 
-      // 淡紫の古代砂漠地帯＆謎の地上絵「114514」（川やクレーターより手前にくっきり描画）
+      // 古代遺跡プレート＆謎の地上絵「114514」（テクスチャより手前に自然に馴染ませてくっきり描画！）
       const desertY = HUD_H - 560 + sy;
       if (desertY < H + 80 && desertY + 340 > HUD_H - 80) {
-        const dg = ctx.createLinearGradient(0, desertY, 0, desertY + 340);
-        dg.addColorStop(0, 'rgba(54, 27, 84, 0)');
-        dg.addColorStop(0.16, '#693c82');
-        dg.addColorStop(0.84, '#784894');
-        dg.addColorStop(1, 'rgba(54, 27, 84, 0)');
-        ctx.fillStyle = dg;
-        ctx.fillRect(0, desertY, W, 340);
-
         const gy = desertY + 170;
+        // 遺跡の平地ベール（川や岩が文字を邪魔しないよう綺麗に整地する淡紫グラデーション）
+        const pg = ctx.createRadialGradient(W / 2, gy, 40, W / 2, gy, 175);
+        pg.addColorStop(0, 'rgba(92, 56, 114, 0.92)');
+        pg.addColorStop(0.68, 'rgba(72, 42, 92, 0.82)');
+        pg.addColorStop(1, 'rgba(54, 27, 84, 0)');
+        ctx.fillStyle = pg;
+        ctx.fillRect(0, desertY + 20, W, 300);
+
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 190, 245, 0.78)';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255, 205, 248, 0.8)';
+        ctx.lineWidth = 2.5;
         ctx.strokeRect(32, gy - 54, W - 64, 108);
         ctx.beginPath();
         ctx.moveTo(32, gy - 54); ctx.lineTo(180, gy - 82); ctx.lineTo(W - 32, gy - 54);
@@ -4332,10 +4319,10 @@
         ctx.font = 'bold 34px "Press Start 2P", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.strokeStyle = 'rgba(255, 225, 250, 0.94)';
+        ctx.strokeStyle = 'rgba(255, 232, 252, 0.95)';
         ctx.lineWidth = 2.5;
         ctx.strokeText('114514', W / 2, gy);
-        ctx.fillStyle = 'rgba(255, 165, 235, 0.36)';
+        ctx.fillStyle = 'rgba(255, 175, 240, 0.35)';
         ctx.fillText('114514', W / 2, gy);
         ctx.restore();
       }
@@ -5299,23 +5286,64 @@
         ctx.restore();
       }
     } else if (game.phase === 7) {
-      // 機械洞窟の壁（パネル模様＋ハイライト縁）
-      for (let x = 0; x < W; x += 8) {
-        const b = getCaveBounds(game.scrollX + x);
-        const topH = Math.max(0, b.top - HUD_H);
-        const botH = Math.max(0, H - b.bottom);
-        ctx.fillStyle = '#25183e';
-        ctx.fillRect(x, HUD_H, 9, topH);
-        ctx.fillRect(x, b.bottom, 9, botH);
-        // 縁のメタリックハイライト
-        ctx.fillStyle = '#7c4ab8';
-        ctx.fillRect(x, Math.floor(b.top) - 3, 9, 3);
-        ctx.fillRect(x, Math.floor(b.bottom), 9, 3);
-        // パネルの縦線
-        if (Math.floor((game.scrollX + x) / 24) % 2 === 0) {
-          ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
-          ctx.fillRect(x, HUD_H, 2, topH - 4);
-          ctx.fillRect(x, b.bottom + 4, 2, botH);
+      // 機械要塞洞窟の壁（リアル機械壁テクスチャを波形クリッピング描画！）
+      const cw = ART.bg_cave_wall;
+      if (cw && cw.ready) {
+        const tile = 144;
+        const offX = -(Math.floor(game.scrollX) % tile);
+        const drawWallClip = (isTop) => {
+          ctx.save();
+          ctx.beginPath();
+          if (isTop) {
+            ctx.moveTo(0, HUD_H);
+            for (let x = 0; x <= W; x += 8) ctx.lineTo(x, getCaveBounds(game.scrollX + x).top);
+            ctx.lineTo(W, HUD_H);
+          } else {
+            ctx.moveTo(0, H);
+            for (let x = 0; x <= W; x += 8) ctx.lineTo(x, getCaveBounds(game.scrollX + x).bottom);
+            ctx.lineTo(W, H);
+          }
+          ctx.closePath();
+          ctx.clip();
+          const prevS = ctx.imageSmoothingEnabled;
+          ctx.imageSmoothingEnabled = true;
+          const yStart = isTop ? HUD_H : H - tile;
+          for (let tx = offX; tx < W + tile; tx += tile) {
+            ctx.drawImage(cw.norm, tx, yStart, tile, tile);
+          }
+          ctx.imageSmoothingEnabled = prevS;
+          ctx.restore();
+        };
+        drawWallClip(true);
+        drawWallClip(false);
+        // 洞窟の縁にメタリックハイライト＆発光エッジライン
+        ctx.save();
+        ctx.strokeStyle = '#9a68d8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 8) {
+          const ty = getCaveBounds(game.scrollX + x).top;
+          if (x === 0) ctx.moveTo(x, ty); else ctx.lineTo(x, ty);
+        }
+        ctx.stroke();
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 8) {
+          const by = getCaveBounds(game.scrollX + x).bottom;
+          if (x === 0) ctx.moveTo(x, by); else ctx.lineTo(x, by);
+        }
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        for (let x = 0; x < W; x += 8) {
+          const b = getCaveBounds(game.scrollX + x);
+          const topH = Math.max(0, b.top - HUD_H);
+          const botH = Math.max(0, H - b.bottom);
+          ctx.fillStyle = '#25183e';
+          ctx.fillRect(x, HUD_H, 9, topH);
+          ctx.fillRect(x, b.bottom, 9, botH);
+          ctx.fillStyle = '#7c4ab8';
+          ctx.fillRect(x, Math.floor(b.top) - 3, 9, 3);
+          ctx.fillRect(x, Math.floor(b.bottom), 9, 3);
         }
       }
       for (const e of game.enemies) {
