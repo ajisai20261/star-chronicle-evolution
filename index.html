@@ -716,6 +716,16 @@
       this.timerId = null;
       this.retroTempo = 1.0;
 
+      // 外部MP3 BGMマップ（前奏カット＆軽量化済みトラック）
+      this.bgmFiles = {
+        warp: 'assets/bgm/p2_warp.mp3',
+        fortress: 'assets/bgm/p3_fortress.mp3',
+        pursuit: 'assets/bgm/p4_ocean.mp3',
+        orbital: 'assets/bgm/p5_orbital.mp3'
+      };
+      this.audioCache = {};
+      this.currentAudio = null;
+
       this.tracks = {
         // Phase 2: 8-bit 8-bit 高速チップチューン
         warp: {
@@ -1060,6 +1070,39 @@
       const changed = this.track !== track;
       this.track = track;
       this.init();
+
+      const fileUrl = this.bgmFiles[track];
+      if (fileUrl) {
+        // シンセ側を止めてMP3トラックをループ再生
+        this.bgmPlaying = false;
+        if (this.timerId) { clearTimeout(this.timerId); this.timerId = null; }
+        let audio = this.audioCache[track];
+        if (!audio) {
+          audio = new Audio(fileUrl);
+          audio.loop = true;
+          audio.volume = 0.52;
+          audio.preload = 'auto';
+          this.audioCache[track] = audio;
+        }
+        if (this.currentAudio && this.currentAudio !== audio) {
+          try { this.currentAudio.pause(); this.currentAudio.currentTime = 0; } catch (_) {}
+        }
+        this.currentAudio = audio;
+        if (this.enabled) {
+          try {
+            if (changed) audio.currentTime = 0;
+            const pr = audio.play();
+            if (pr && pr.catch) pr.catch(() => {});
+          } catch (_) {}
+        }
+        return;
+      }
+
+      // MP3がないトラックはWeb Audioシンセで再生
+      if (this.currentAudio) {
+        try { this.currentAudio.pause(); this.currentAudio.currentTime = 0; } catch (_) {}
+        this.currentAudio = null;
+      }
       if (!this.ctx) return;
       if (this.bgmPlaying) {
         if (changed) this.step = 0;
@@ -1074,6 +1117,21 @@
     stopBgm() {
       this.bgmPlaying = false;
       if (this.timerId) { clearTimeout(this.timerId); this.timerId = null; }
+      if (this.currentAudio) {
+        try { this.currentAudio.pause(); this.currentAudio.currentTime = 0; } catch (_) {}
+      }
+    }
+
+    syncMute() {
+      if (!this.currentAudio) return;
+      try {
+        if (this.enabled) {
+          const pr = this.currentAudio.play();
+          if (pr && pr.catch) pr.catch(() => {});
+        } else {
+          this.currentAudio.pause();
+        }
+      } catch (_) {}
     }
 
     schedule() {
@@ -2086,6 +2144,7 @@
     btnAudio.textContent = sfx.enabled ? 'BGM/SE: ON' : 'BGM/SE: OFF';
     btnAudio.classList.toggle('active', sfx.enabled);
     if (sfx.enabled) sfx.init();
+    sfx.syncMute();
   }
 
   function togglePause() {
