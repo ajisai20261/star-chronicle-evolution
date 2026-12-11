@@ -716,12 +716,16 @@
       this.timerId = null;
       this.retroTempo = 1.0;
 
-      // 外部MP3 BGMマップ（前奏カット＆軽量化済みトラック）
+      // 外部MP3 BGMマップ（前奏カット＆軽量化済み全8トラック）
       this.bgmFiles = {
         warp: 'assets/bgm/p2_warp.mp3',
         fortress: 'assets/bgm/p3_fortress.mp3',
         pursuit: 'assets/bgm/p4_ocean.mp3',
-        orbital: 'assets/bgm/p5_orbital.mp3'
+        orbital: 'assets/bgm/p5_orbital.mp3',
+        surface: 'assets/bgm/p6_surface.mp3',
+        final: 'assets/bgm/p7_final.mp3',
+        boss: 'assets/bgm/boss.mp3',
+        arowana: 'assets/bgm/p8_arowana.mp3'
       };
       this.audioCache = {};
       this.currentAudio = null;
