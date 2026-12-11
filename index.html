@@ -1869,8 +1869,8 @@
         });
       }
 
-      // 宇宙機雷＆小惑星を配置
-      for (let i = 0; i < 16; i++) {
+      // 宇宙機雷＆小惑星を配置（控えめ配置＋小惑星は破壊可能）
+      for (let i = 0; i < 6; i++) {
         const a = Math.random() * Math.PI * 2;
         const dist = 160 + Math.random() * 580;
         game.mines.push({
@@ -1879,14 +1879,15 @@
           hp: 1, pulse: Math.random() * 6, dead: false
         });
       }
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 6; i++) {
         const a = Math.random() * Math.PI * 2;
         const dist = 180 + Math.random() * 600;
         game.asteroids.push({
           wx: wrapCoord(p.wx + Math.cos(a) * dist),
           wy: wrapCoord(p.wy + Math.sin(a) * dist),
           r: 10 + Math.random() * 8,
-          rot: Math.random() * Math.PI * 2
+          rot: Math.random() * Math.PI * 2,
+          hp: 2, hitFlash: 0, dead: false
         });
       }
       sfx.startBgm('fortress');
@@ -2545,6 +2546,7 @@
     game.boxes = game.boxes.filter(b => !b.dead);
     game.bunkers = game.bunkers.filter(b => !b.dead);
     game.mines = game.mines.filter(m => !m.dead);
+    game.asteroids = game.asteroids.filter(a => !a.dead);
     game.spinners = game.spinners.filter(b => !b.dead);
     game.groundTargets = game.groundTargets.filter(g => !g.dead);
     game.blasters = game.blasters.filter(bl => !bl.dead);
@@ -3045,7 +3047,22 @@
       const spd = 490;
       const fx = Math.cos(p.angle) * spd;
       const fy = Math.sin(p.angle) * spd;
-      game.bullets.push({ x: p.wx + Math.cos(p.angle) * 11, y: p.wy + Math.sin(p.angle) * 11, vx: fx, vy: fy, angle: p.angle, dmg: 1.2, life: 0.95, dead: false });
+      // 前方3WAYワイドショット（中央弾はゆるやかホーミング付き）
+      for (const da of [-0.24, 0, 0.24]) {
+        const ang = p.angle + da;
+        game.bullets.push({
+          x: p.wx + Math.cos(ang) * 11,
+          y: p.wy + Math.sin(ang) * 11,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          angle: ang,
+          dmg: da === 0 ? 1.25 : 0.95,
+          life: 0.95,
+          homing: da === 0,
+          dead: false
+        });
+      }
+      // 後方ショット
       game.bullets.push({ x: p.wx - Math.cos(p.angle) * 11, y: p.wy - Math.sin(p.angle) * 11, vx: -fx, vy: -fy, angle: p.angle, dmg: 1.0, life: 0.9, dead: false });
     }
 
@@ -3110,8 +3127,14 @@
       }
     }
     for (const ast of game.asteroids) {
+      if (ast.dead) continue;
+      if (ast.hitFlash > 0) ast.hitFlash -= dt;
       ast.rot += dt * 0.4;
-      if (Math.hypot(wrapDelta(ast.wx, p.wx), wrapDelta(ast.wy, p.wy)) < ast.r + 6) hitPlayer();
+      if (Math.hypot(wrapDelta(ast.wx, p.wx), wrapDelta(ast.wy, p.wy)) < ast.r + 6) {
+        ast.dead = true;
+        spawnExplosion(ast.wx, ast.wy, false, true);
+        hitPlayer();
+      }
     }
 
     for (const e of game.enemies) {
@@ -3137,6 +3160,35 @@
     for (const b of game.bullets) {
       b.life -= dt;
       if (b.life <= 0) { b.dead = true; continue; }
+
+      // 中央弾のゆるやかオートエイム（最寄りの要塞または敵機へ誘導）
+      if (b.homing) {
+        let tx = 0, ty = 0, bestD = 260, found = false;
+        for (const base of game.bases) {
+          if (base.dead) continue;
+          const dx = wrapDelta(base.wx, b.x), dy = wrapDelta(base.wy, b.y);
+          const d = Math.hypot(dx, dy);
+          if (d < bestD) { bestD = d; tx = dx; ty = dy; found = true; }
+        }
+        for (const e of game.enemies) {
+          if (e.dead) continue;
+          const dx = wrapDelta(e.wx, b.x), dy = wrapDelta(e.wy, b.y);
+          const d = Math.hypot(dx, dy);
+          if (d < bestD) { bestD = d; tx = dx; ty = dy; found = true; }
+        }
+        if (found && bestD > 1) {
+          const desired = Math.atan2(ty, tx);
+          let diff = desired - b.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const maxTurn = 3.2 * dt;
+          b.angle += Math.max(-maxTurn, Math.min(maxTurn, diff));
+          const spd = Math.hypot(b.vx, b.vy) || 490;
+          b.vx = Math.cos(b.angle) * spd;
+          b.vy = Math.sin(b.angle) * spd;
+        }
+      }
+
       b.x = wrapCoord(b.x + b.vx * dt);
       b.y = wrapCoord(b.y + b.vy * dt);
 
@@ -3146,6 +3198,24 @@
           sfx.seExplode(false);
           spawnExplosion(m.wx, m.wy, false, true);
           addScore(150, m.wx, m.wy, '#ffe600', true, true);
+          break;
+        }
+      }
+      if (b.dead) continue;
+
+      // 小惑星もショットで破壊可能
+      for (const ast of game.asteroids) {
+        if (!ast.dead && Math.hypot(wrapDelta(b.x, ast.wx), wrapDelta(b.y, ast.wy)) < ast.r + 5) {
+          ast.hp -= b.dmg; ast.hitFlash = 0.08; b.dead = true;
+          if (ast.hp <= 0) {
+            ast.dead = true;
+            sfx.seExplode(false);
+            spawnExplosion(ast.wx, ast.wy, false, true);
+            addScore(150, ast.wx, ast.wy, '#ffe600', true, true);
+            maybeDropBomb(ast.wx, ast.wy, true);
+          } else {
+            sfx.seArmorClank();
+          }
           break;
         }
       }
@@ -5174,13 +5244,14 @@
     } else if (game.phase === 3) {
       // 小惑星
       for (const ast of game.asteroids) {
+        if (ast.dead) continue;
         const s = worldToScreen(ast.wx, ast.wy);
         if (s.x < -30 || s.x > W + 30 || s.y < HUD_H - 30 || s.y > H + 30) continue;
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(ast.rot);
-        ctx.fillStyle = '#4e5670';
-        ctx.strokeStyle = '#8896b8';
+        ctx.fillStyle = ast.hitFlash > 0 ? '#ffffff' : '#4e5670';
+        ctx.strokeStyle = ast.hitFlash > 0 ? '#ffe600' : '#8896b8';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
