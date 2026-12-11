@@ -4277,40 +4277,8 @@
       ctx.fillRect(0, HUD_H, W, H - HUD_H);
 
       const sy = game.scrollY;
-      // 淡紫の古代砂漠地帯（地上絵エリア）
-      const desertY = HUD_H - 560 + sy;
-      if (desertY < H + 80 && desertY + 340 > HUD_H - 80) {
-        const dg = ctx.createLinearGradient(0, desertY, 0, desertY + 340);
-        dg.addColorStop(0, '#361b54');
-        dg.addColorStop(0.18, '#693c82');
-        dg.addColorStop(0.82, '#784894');
-        dg.addColorStop(1, '#361b54');
-        ctx.fillStyle = dg;
-        ctx.fillRect(0, desertY, W, 340);
 
-        // ナスカの地上絵風：謎の数字「114514」＋発光幾何学ライン
-        const gy = desertY + 150;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 190, 245, 0.72)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(32, gy - 54, W - 64, 108);
-        ctx.beginPath();
-        ctx.moveTo(32, gy - 54); ctx.lineTo(180, gy - 82); ctx.lineTo(W - 32, gy - 54);
-        ctx.moveTo(32, gy + 54); ctx.lineTo(180, gy + 82); ctx.lineTo(W - 32, gy + 54);
-        ctx.stroke();
-
-        ctx.font = 'bold 34px "Press Start 2P", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.strokeStyle = 'rgba(255, 220, 250, 0.9)';
-        ctx.lineWidth = 2.5;
-        ctx.strokeText('114514', W / 2, gy);
-        ctx.fillStyle = 'rgba(255, 150, 230, 0.32)';
-        ctx.fillText('114514', W / 2, gy);
-        ctx.restore();
-      }
-
-      // 蛇行する深紅・紫のエネルギー渓谷
+      // 先に渓谷（川）とクレーターを描画（地上絵を見切らせない！）
       ctx.save();
       ctx.strokeStyle = '#521448';
       ctx.lineWidth = 34;
@@ -4326,7 +4294,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 異星の紫クレーター＆発光都市パッチ（スクロール）
       const tile = 96;
       const startRow = Math.floor(-sy / tile) - 1;
       for (let r = startRow; r < startRow + 9; r++) {
@@ -4339,6 +4306,38 @@
         ctx.stroke();
         ctx.fillStyle = '#381c59';
         ctx.beginPath(); ctx.arc(fx + 16, py + 10, 16, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 淡紫の古代砂漠地帯＆謎の地上絵「114514」（川やクレーターより手前にくっきり描画）
+      const desertY = HUD_H - 560 + sy;
+      if (desertY < H + 80 && desertY + 340 > HUD_H - 80) {
+        const dg = ctx.createLinearGradient(0, desertY, 0, desertY + 340);
+        dg.addColorStop(0, 'rgba(54, 27, 84, 0)');
+        dg.addColorStop(0.16, '#693c82');
+        dg.addColorStop(0.84, '#784894');
+        dg.addColorStop(1, 'rgba(54, 27, 84, 0)');
+        ctx.fillStyle = dg;
+        ctx.fillRect(0, desertY, W, 340);
+
+        const gy = desertY + 170;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 190, 245, 0.78)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(32, gy - 54, W - 64, 108);
+        ctx.beginPath();
+        ctx.moveTo(32, gy - 54); ctx.lineTo(180, gy - 82); ctx.lineTo(W - 32, gy - 54);
+        ctx.moveTo(32, gy + 54); ctx.lineTo(180, gy + 82); ctx.lineTo(W - 32, gy + 54);
+        ctx.stroke();
+
+        ctx.font = 'bold 34px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = 'rgba(255, 225, 250, 0.94)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeText('114514', W / 2, gy);
+        ctx.fillStyle = 'rgba(255, 165, 235, 0.36)';
+        ctx.fillText('114514', W / 2, gy);
+        ctx.restore();
       }
       return;
     }
